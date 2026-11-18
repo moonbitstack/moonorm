@@ -16,7 +16,7 @@ pub(all) enum Op {
   CreateTable(
     name~ : String,
     columns~ : Array[@schema.Column],
-    if_not_exists~ : Bool
+    if_not_exists~ : Bool,
   )
   DropTable(name~ : String, if_exists~ : Bool)
   AddColumn(table~ : String, column~ : @schema.Column)
@@ -30,7 +30,7 @@ pub(all) enum Op {
     col_type~ : @schema.ColumnType?,
     nullable~ : Bool?,
     default~ : String?,
-    drop_default~ : Bool
+    drop_default~ : Bool,
   )
   AddForeignKey(
     table~ : String,
@@ -39,7 +39,7 @@ pub(all) enum Op {
     ref_table~ : String,
     ref_columns~ : Array[String],
     on_delete~ : String?,
-    on_update~ : String?
+    on_update~ : String?,
   )
   DropForeignKey(table~ : String, name~ : String)
   CreateIndex(
@@ -47,13 +47,13 @@ pub(all) enum Op {
     table~ : String,
     columns~ : Array[String],
     unique~ : Bool,
-    if_not_exists~ : Bool
+    if_not_exists~ : Bool,
   )
   DropIndex(name~ : String, table~ : String?, if_exists~ : Bool)
   RebuildTable(
     name~ : String,
     columns~ : Array[@schema.Column],
-    copy~ : Array[String]
+    copy~ : Array[String],
   )
   Execute(sql~ : String)
 }
@@ -249,7 +249,7 @@ pub fn Op::to_sql(
       col_type~,
       nullable~,
       default~,
-      drop_default~
+      drop_default~,
     ) =>
       alter_column_sql(
         table, name, new_name, col_type, nullable, default, drop_default, dialect,
@@ -261,7 +261,7 @@ pub fn Op::to_sql(
       ref_table~,
       ref_columns~,
       on_delete~,
-      on_update~
+      on_update~,
     ) => {
       if dialect is Sqlite {
         raise @moondb.QueryError(

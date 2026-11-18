@@ -272,7 +272,7 @@ pub(all) enum ColumnDiff {
   TypeChanged(
     name~ : String,
     from~ : @schema.ColumnType,
-    to~ : @schema.ColumnType
+    to~ : @schema.ColumnType,
   )
 }
 

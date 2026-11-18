@@ -294,7 +294,7 @@ impl @gen.Generator for Sql with fn generate(_, decls) {
               "sql.select"
               | "sql.insert"
               | "sql.update"
-              | "sql.delete" as kind
+              | "sql.delete" as kind,
             ) => statements.push((attr, kind))
             Some("sql.results") => {
               let a = results_spec.bind(attr)
