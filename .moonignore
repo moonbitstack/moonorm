@@ -10,3 +10,6 @@ target/
 # the working tree; a published package needs neither their sources nor the Python
 # reference beside them.
 integration/
+
+# Examples are read in the repository and run in CI; they do not ship.
+src/examples/
