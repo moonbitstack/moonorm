@@ -2,7 +2,6 @@ import {
   "moonbitstack/moonorm/schema",
   "moonbitstack/moonorm/session",
   "moonbitstack/moondb",
-  "moonbitlang/async",
 }
 
 // The asynchronous entry point the toolchain wires up exists for native and js in the
