@@ -14,8 +14,8 @@ description = "End-to-end integration tests wiring published moonorm + moonsqlit
 
 import {
   "moonbitstack/moonorm@0.12.1",
-  "moonbitstack/moonsqlite@0.4.2",
-  "moonbitstack/moondb@0.3.2",
+  "moonbitstack/moonsqlite@0.4.3",
+  "moonbitstack/moondb@0.3.3",
 }
 
 source = "src"
