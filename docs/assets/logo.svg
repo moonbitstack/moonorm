@@ -1,1 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><title>moonorm</title><rect x="5" y="16" width="22" height="22" rx="5" fill="none" stroke="#3B4CC0" stroke-width="3.6"/><path d="M11 23.5h10M11 30.5h6" stroke="#3B4CC0" stroke-width="3" stroke-linecap="round"/><path d="M37 21v22c0 2.8 4.9 5 11 5s11-2.2 11-5V21" fill="#B0651E"/><ellipse cx="48" cy="21" rx="11" ry="5" fill="#d8893f"/><path d="M37 30c0 2.8 4.9 5 11 5s11-2.2 11-5M37 38c0 2.8 4.9 5 11 5s11-2.2 11-5" fill="none" stroke="#f4e3cf" stroke-width="1.8"/><path d="M16 38v8a4 4 0 0 0 4 4h12" fill="none" stroke="#0FA89A" stroke-width="3.2" stroke-linecap="round"/><path d="M29 46.4l4 3.6-4 3.6" fill="none" stroke="#0FA89A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="38" r="2.6" fill="#0FA89A"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>moonorm</title>
+  <style>
+    .orm-bg { fill: #f8fafc; stroke: #cbd5e1; }
+    @media (prefers-color-scheme: dark) {
+      .orm-bg { fill: #141820; stroke: #334155; }
+    }
+  </style>
+  <rect class="orm-bg" x="4" y="4" width="56" height="56" rx="14" stroke-width="2"/>
+  <rect x="11" y="15" width="20" height="20" rx="4.5" fill="none" stroke="#3b4cc0" stroke-width="3.2"/>
+  <path d="M16 22h10M16 28h6" stroke="#3b4cc0" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M38 22v19c0 2.5 4.5 4.4 10 4.4s10-1.9 10-4.4V22" fill="#b0651e" transform="translate(-5,-1)"/>
+  <ellipse cx="43" cy="21" rx="10" ry="4.4" fill="#d8893f"/>
+  <path d="M21 35v9a4 4 0 0 0 4 4h11m-3-3.5l3.5 3.5-3.5 3.5" fill="none" stroke="#0fa89a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
