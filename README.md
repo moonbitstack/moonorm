@@ -55,7 +55,7 @@ migrations. The root re-exports all of them, so `@moonorm.select` and
 | `moonorm/mapper` | the runtime behind `#sql.*`: reads a row into what a mapper function returns | moondb |
 | `moonorm/cmd/orm` | the generator behind `#orm.table`, `#orm.column`, `#orm.skip`, `#orm.index`, `#orm.has_many` and `#orm.belongs_to` | moonast |
 
-A program that only renders SQL imports `query` and nothing else.
+A program that only renders SQL imports `query` and nothing else. `Dialect::spec()` and `Dialect::from_spec(...)` expose the parameterised dialect table for custom SQL backends.
 
 **Constructors are written without the package.** `pub using` re-exports types but
 not their constructors, so `@moonorm.Postgres` does not resolve. Write the bare
@@ -376,7 +376,7 @@ Wire the generator into the build once. In `moon.mod`:
 
 <!-- nocheck -->
 ```
-rule(name: "orm", command: "moonx moonbitstack/moonorm/cmd/orm@0.12.2 -C \"$mod_dir\" \"$input\" -o \"$output\"")
+rule(name: "orm", command: "moonx moonbitstack/moonorm/cmd/orm@0.12.3 -C \"$mod_dir\" \"$input\" -o \"$output\"")
 ```
 
 and in the `moon.pkg` of the package holding the structs:
@@ -505,7 +505,7 @@ The generator wires in like the other one, with `cmd/sql` and the package import
 
 <!-- nocheck -->
 ```
-rule(name: "sql", command: "moonx moonbitstack/moonorm/cmd/sql@0.12.2 -C \"$mod_dir\" \"$input\" -o \"$output\"")
+rule(name: "sql", command: "moonx moonbitstack/moonorm/cmd/sql@0.12.3 -C \"$mod_dir\" \"$input\" -o \"$output\"")
 dev_build(rule: "sql", input: "models.mbt", output: "mapper.g.mbt")
 ```
 
