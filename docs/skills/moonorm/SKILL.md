@@ -148,3 +148,8 @@ async fn[D : @moondb.AsyncDriver] each(
   and `rollback` clear it. Do not issue your own `PRAGMA query_only = 0` around it.
 - `AsyncSession::close` is the only method that does not raise — it is best-effort, as
   closing a cursor is.
+
+
+## Formal invariants & testing
+
+`moonbitstack/moonorm/laws` verifies pagination limit/offset clamping (`clamp_limit`, `clamp_offset`) and page range bounds (`page_end`) with `moon prove src/laws`. Inject `@moondb` drivers via `@moondi` and test with `@moontest`.
