@@ -25,6 +25,27 @@ pub(all) enum Dialect {
 pub extend Dialect with Eq::{not_equal, equal}
 
 ///|
+/// Bridge `moonorm`'s SQL rendering `Dialect` to `moondb`'s open `DialectSpec`.
+pub fn Dialect::spec(self : Dialect) -> @moondb.DialectSpec {
+  match self {
+    Sqlite => @moondb.sqlite_spec
+    Postgres => @moondb.postgres_spec
+    Mysql => @moondb.mysql_spec
+  }
+}
+
+///|
+/// Convert a `moondb.DialectSpec` back into `moonorm`'s `Dialect` when known.
+pub fn Dialect::from_spec(spec : @moondb.DialectSpec) -> Dialect? {
+  match spec.name {
+    "sqlite" => Some(Sqlite)
+    "postgres" => Some(Postgres)
+    "mysql" => Some(Mysql)
+    _ => None
+  }
+}
+
+///|
 /// Whether `s` is a bare SQL identifier: a letter or `_`, then letters, digits or `_`.
 /// Identifiers cannot be bound as parameters, so a name that is interpolated into SQL
 /// (a table, a savepoint) is checked with this first; anything else is refused rather

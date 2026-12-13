@@ -57,7 +57,9 @@ pub(all) enum Dialect {
   Mysql
 }
 pub fn Dialect::equal(Self, Self) -> Bool
+pub fn Dialect::from_spec(@moondb.DialectSpec) -> Self?
 pub fn Dialect::not_equal(Self, Self) -> Bool
+pub fn Dialect::spec(Self) -> @moondb.DialectSpec
 
 pub struct Hybrid[T] {
   name : String

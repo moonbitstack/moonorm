@@ -36,7 +36,7 @@
         <div class="grp">Packages</div>
         <a href="#moonorm">moonorm<span class="n">56</span></a>
 <a href="#schema">schema<span class="n">68</span></a>
-<a href="#query">query<span class="n">97</span></a>
+<a href="#query">query<span class="n">99</span></a>
 <a href="#session">session<span class="n">99</span></a>
 <a href="#engine">engine<span class="n">10</span></a>
 <a href="#migrate">migrate<span class="n">77</span></a>
@@ -46,7 +46,7 @@
         <section class="hero compact" style="padding-top:var(--s5)">
           <p class="eyebrow">API · generated</p>
           <h1 style="font-size:clamp(30px,4vw,46px)">Public surface</h1>
-          <p class="lede">411 declarations across 7 packages, read out of <code class="inline">pkg.generated.mbti</code> and described from the <code class="inline">///</code> docs in the sources.</p>
+          <p class="lede">413 declarations across 7 packages, read out of <code class="inline">pkg.generated.mbti</code> and described from the <code class="inline">///</code> docs in the sources.</p>
         </section>
 <section class="section first" id="moonorm">
 <p class="eyebrow">moonbitstack/moonorm</p>
@@ -343,7 +343,7 @@
   filter : Where
   returning : Array[String]
 }</pre><div class="doc"><p>An UPDATE statement builder. Generative like <code class="inline">Select</code>, and it shares the same WHERE clause, so <code class="inline">where_pred</code> / <code class="inline">where_in</code> narrow an update exactly as they narrow a query.</p></div></div>
-<h3>Functions &amp; methods <span class="count">83</span></h3>
+<h3>Functions &amp; methods <span class="count">85</span></h3>
 <div class="entry"><pre class="signature">pub fn case_(Array[(String, String)], else_? : String) -&gt; String</pre><div class="doc"><p>A searched <code class="inline">CASE</code> expression: each <code class="inline">(condition, result)</code> pair becomes one <code class="inline">WHEN … THEN …</code>, and a non-empty <code class="inline">else_</code> the trailing <code class="inline">ELSE</code>. Identifier-level like <code class="inline">func</code>. With no branches there is nothing to test, so it folds to <code class="inline">else_</code> (or <code class="inline">NULL</code>), which is what an all-branchless <code class="inline">CASE</code> would evaluate to anyway.</p></div></div>
 <div class="entry"><pre class="signature">pub fn cast(String, String) -&gt; String</pre><div class="doc"><p>A type conversion: <code class="inline">cast("price", "NUMERIC(10,2)")</code> renders <code class="inline">CAST(price AS NUMERIC(10,2))</code>. Identifier-level like <code class="inline">func</code>.</p></div></div>
 <div class="entry"><pre class="signature">pub fn delete(String) -&gt; Delete</pre><div class="doc"><p>Start a DELETE from <code class="inline">table</code>.</p></div></div>
@@ -355,6 +355,8 @@
 <div class="entry"><pre class="signature">pub fn Delete::where_in(Self, String, Select) -&gt; Self</pre><div class="doc"><p>Narrow the delete with <code class="inline">col IN (subquery)</code> — "delete the rows some other query picks out". The subquery's bound values splice in at the predicate's position.</p></div></div>
 <div class="entry"><pre class="signature">pub fn Delete::where_not_in(Self, String, Select) -&gt; Self</pre><div class="doc"><p>Narrow the delete with <code class="inline">col NOT IN (subquery)</code>. See <code class="inline">where_in</code>.</p></div></div>
 <div class="entry"><pre class="signature">pub fn Delete::where_pred(Self, Predicate) -&gt; Self</pre><div class="doc"><p>Narrow the delete with a boolean <code class="inline">Predicate</code> tree. See <code class="inline">Select::where_pred</code>.</p></div></div>
+<div class="entry"><pre class="signature">pub fn Dialect::from_spec(@moondb.DialectSpec) -&gt; Self?</pre><div class="doc"><p>Convert a <code class="inline">moondb.DialectSpec</code> back into <code class="inline">moonorm</code>'s <code class="inline">Dialect</code> when known.</p></div></div>
+<div class="entry"><pre class="signature">pub fn Dialect::spec(Self) -&gt; @moondb.DialectSpec</pre><div class="doc"><p>Bridge <code class="inline">moonorm</code>'s SQL rendering <code class="inline">Dialect</code> to <code class="inline">moondb</code>'s open <code class="inline">DialectSpec</code>.</p></div></div>
 <div class="entry"><pre class="signature">pub fn func(String, Array[String]) -&gt; String</pre><div class="doc"><p>A function call as a column expression: <code class="inline">func("coalesce", ["a", "b"])</code> renders <code class="inline">coalesce(a, b)</code>. The arguments are identifier-level SQL, rendered verbatim like <code class="inline">Select::raw</code>, so bind a value by placing a <code class="inline">?</code> and passing it through the surrounding clause.</p></div></div>
 <div class="entry"><pre class="signature">pub fn[T] hybrid(String, String, (T) -&gt; @moondb.Value) -&gt; Hybrid[T]</pre><div class="doc"><p>Define a hybrid attribute. <code class="inline">expr</code> is trusted SQL over column names, like <code class="inline">Select::raw</code>: it may contain literals and operators, but no bound values — a placeholder there would have no parameter to bind to. <code class="inline">read</code> must produce the value the expression evaluates to; the pair is what a test comparing both readings checks.</p></div></div>
 <div class="entry"><pre class="signature">pub fn[T] Hybrid::expr(Self[T]) -&gt; String</pre><div class="doc"><p>The expression as written, with <code class="inline">{t}</code> still in it — for a query with one table and no ambiguity.</p></div></div>
