@@ -4,6 +4,7 @@ package "moonbitstack/moonorm/schema"
 import {
   "moonbitlang/core/debug",
   "moonbitstack/moondb",
+  "moonbitstack/moonmodel",
   "moonbitstack/moonorm/query",
 }
 
@@ -13,6 +14,8 @@ pub fn add_column_sql(String, Column, @query.Dialect) -> String
 pub fn[S, T, V : @moondb.ToValue] belongs_to(Model[T], String, (S) -> V) -> Relation[S, T]
 
 pub fn column(String, ColumnType, primary_key? : Bool, autoincrement? : Bool, nullable? : Bool, unique? : Bool, default? : String, checks? : Array[String], references? : (String, String), on_delete? : String, on_update? : String) -> Column
+
+pub fn columns_of_model(@moonmodel.Model, naming? : &NamingStrategy) -> Array[Column]
 
 pub fn create_index_sql(String, String, Array[String], unique? : Bool, if_not_exists? : Bool, dialect? : @query.Dialect) -> String
 
@@ -30,6 +33,8 @@ pub fn[T, V : @moondb.ToValue] field(String, ColumnType, (T) -> V, primary_key? 
 
 pub fn[S, T, V : @moondb.ToValue] has_many(Model[T], String, (S) -> V) -> Relation[S, T]
 
+pub let identity_naming : Identity
+
 pub fn index(Array[String], name? : String, unique? : Bool) -> Index
 
 pub fn index_name(TableSpec, Index) -> String
@@ -39,6 +44,8 @@ pub fn[S, T, V : @moondb.ToValue] many_to_many(Model[T], junction~ : String, sou
 pub fn rename_column_sql(String, String, String) -> String
 
 pub fn rename_table_sql(String, String) -> String
+
+pub let snake_case : SnakeCase
 
 pub fn user_type(sqlite~ : String, postgres~ : String, mysql~ : String) -> ColumnType
 
@@ -96,6 +103,10 @@ pub struct Field[T] {
   encode : (T) -> @moondb.Value
 }
 pub fn[T] Field::name(Self[T]) -> String
+
+pub(all) struct Identity {
+}
+pub impl NamingStrategy for Identity
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Index {
@@ -181,13 +192,22 @@ pub fn Schema::new(Array[TableSpec]) -> Self
 pub fn Schema::snapshot(Self, @query.Dialect) -> String
 pub fn Schema::table(Self, String) -> TableSpec?
 
+pub(all) struct SnakeCase {
+}
+pub impl NamingStrategy for SnakeCase
+
 pub(all) struct TableSpec {
   name : String
   columns : Array[Column]
   indexes : Array[Index]
 }
 pub fn TableSpec::new(String, Array[Column], indexes? : Array[Index]) -> Self
+pub fn TableSpec::of_model(@moonmodel.Model, table_name? : String, naming? : &NamingStrategy) -> Self
 
 // Type aliases
 
 // Traits
+pub(open) trait NamingStrategy {
+  fn table_name(Self, String) -> String
+  fn column_name(Self, String) -> String
+}

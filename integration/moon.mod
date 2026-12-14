@@ -13,9 +13,9 @@ keywords = [ "moonorm", "sqlite", "integration", "test", "moonbit" ]
 description = "End-to-end integration tests wiring published moonorm + moonsqlite against a real SQLite file. Not published; exists so CI proves the ORM runs migrations and a Session over a real backend."
 
 import {
-  "moonbitstack/moonorm@0.12.1",
-  "moonbitstack/moonsqlite@0.4.4",
-  "moonbitstack/moondb@0.4.2",
+  "moonbitstack/moonorm@0.12.6",
+  "moonbitstack/moonsqlite@0.4.5",
+  "moonbitstack/moondb@0.4.3",
 }
 
 source = "src"

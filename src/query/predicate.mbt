@@ -14,6 +14,28 @@ pub(all) enum Predicate {
 }
 
 ///|
+/// Build a dialect-aware regular-expression predicate (`col ~ ?` on Postgres,
+/// `col REGEXP ?` on SQLite/MySQL/others).
+pub fn Predicate::regexp(
+  col : String,
+  pattern : String,
+  dialect~ : Dialect = Sqlite,
+) -> Predicate {
+  let op = match dialect {
+    Postgres => "~"
+    _ => "REGEXP"
+  }
+  Cmp(col~, op~, val=Text(pattern))
+}
+
+///|
+/// Evaluate a regular expression `pattern` against `text` using `@moonregex`
+/// (usable as a SQLite `REGEXP` user-defined function or in-memory filter).
+pub fn regexp_matches(pattern : String, text : String) -> Bool raise {
+  @moonregex.finditer(pattern[:], text).length() > 0
+}
+
+///|
 /// Render a predicate to its SQL fragment and the values it binds, in text order. A
 /// multi-child `And`/`Or` is wrapped in parentheses so nesting composes correctly.
 pub fn Predicate::build(self : Predicate) -> (String, Array[Value]) {

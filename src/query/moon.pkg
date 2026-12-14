@@ -2,4 +2,5 @@
 // INSERT, UPDATE and DELETE rendered to SQL with `?` placeholders and a params list.
 import {
   "moonbitstack/moondb",
+  "moonbitstack/moonregex",
 }

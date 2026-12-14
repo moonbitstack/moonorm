@@ -2,4 +2,5 @@
 import {
   "moonbitstack/moonorm/query",
   "moonbitstack/moondb",
+  "moonbitstack/moonmodel",
 }

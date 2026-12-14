@@ -21,6 +21,8 @@ pub fn insert(String) -> Insert
 
 pub fn is_ident(String) -> Bool
 
+pub fn regexp_matches(String, String) -> Bool raise
+
 pub fn[S : AsSource] select(S) -> Select
 
 pub fn update(String) -> Update
@@ -141,6 +143,7 @@ pub(all) enum Predicate {
   Not(Predicate)
 }
 pub fn Predicate::build(Self) -> (String, Array[@moondb.Value])
+pub fn Predicate::regexp(String, String, dialect? : Dialect) -> Self
 
 pub struct Select {
   from_ : Source

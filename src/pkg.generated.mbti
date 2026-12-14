@@ -3,6 +3,7 @@ package "moonbitstack/moonorm"
 
 import {
   "moonbitstack/moondb",
+  "moonbitstack/moonmodel",
   "moonbitstack/moonorm/engine",
   "moonbitstack/moonorm/migrate",
   "moonbitstack/moonorm/query",
@@ -31,6 +32,8 @@ pub fn cast(String, String) -> String
 
 pub fn column(String, @schema.ColumnType, primary_key? : Bool, autoincrement? : Bool, nullable? : Bool, unique? : Bool, default? : String, checks? : Array[String], references? : (String, String), on_delete? : String, on_update? : String) -> @schema.Column
 
+pub fn columns_of_model(@moonmodel.Model, naming? : &@schema.NamingStrategy) -> Array[@schema.Column]
+
 pub fn create_index(String, String, Array[String], unique? : Bool, if_not_exists? : Bool) -> @migrate.Op
 
 pub fn create_table(String, Array[@schema.Column], if_not_exists? : Bool) -> @migrate.Op
@@ -58,6 +61,8 @@ pub fn func(String, Array[String]) -> String
 pub fn[S, T, V : @moondb.ToValue] has_many(@schema.Model[T], String, (S) -> V) -> @schema.Relation[S, T]
 
 pub fn[T] hybrid(String, String, (T) -> @moondb.Value) -> @query.Hybrid[T]
+
+pub let identity_naming : @schema.Identity
 
 pub fn index(Array[String], name? : String, unique? : Bool) -> @schema.Index
 
@@ -97,6 +102,8 @@ pub fn reflect_table(&@moondb.Driver, String) -> Array[@schema.Column] raise @mo
 
 pub fn reflect_table_for(&@moondb.Driver, String, @query.Dialect) -> Array[@schema.Column] raise @moondb.DbError
 
+pub fn regexp_matches(String, String) -> Bool raise
+
 pub fn rename_column(String, String, String) -> @migrate.Op
 
 pub fn rename_table(String, String) -> @migrate.Op
@@ -108,6 +115,8 @@ pub fn revision_heads(Array[@migrate.Revision]) -> Array[String]
 pub fn revisions_table_sql(String) -> String raise @moondb.DbError
 
 pub fn[S : @query.AsSource] select(S) -> @query.Select
+
+pub let snake_case : @schema.SnakeCase
 
 pub fn sqlite_columns_query(String) -> String raise @moondb.DbError
 
@@ -164,6 +173,8 @@ pub using @session {type HookEvent}
 
 pub using @query {type Hybrid}
 
+pub using @schema {type Identity}
+
 pub using @schema {type Index}
 
 pub using @query {type Insert}
@@ -210,6 +221,8 @@ pub using @query {type Select}
 
 pub using @session {type Session}
 
+pub using @schema {type SnakeCase}
+
 pub using @query {type Source}
 
 pub using @migrate {type Statement}
@@ -229,6 +242,8 @@ pub using @moondb {type Value}
 pub using @query {trait AsSource}
 
 pub using @moondb {trait FromValue}
+
+pub using @schema {trait NamingStrategy}
 
 pub using @moondb {trait ToValue}
 

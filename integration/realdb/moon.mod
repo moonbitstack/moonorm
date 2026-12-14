@@ -20,11 +20,11 @@ keywords = [
 description = "Real-database round trips for the migration runner, the hybrids and the inheritance mappings, against the working tree."
 
 import {
-  "moonbitstack/moonorm@0.12.2",
-  "moonbitstack/moonsqlite@0.4.4",
-  "moonbitstack/moondb@0.4.2",
-  "moonbitstack/moonpostgres@0.7.4",
-  "moonbitstack/moonmysql@0.8.4",
+  "moonbitstack/moonorm@0.12.6",
+  "moonbitstack/moonsqlite@0.4.5",
+  "moonbitstack/moondb@0.4.3",
+  "moonbitstack/moonpostgres@0.7.5",
+  "moonbitstack/moonmysql@0.8.5",
   "moonbitlang/async@0.22.11",
 }
 
