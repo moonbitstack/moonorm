@@ -21,10 +21,10 @@ description = "Real-database round trips for the migration runner, the hybrids a
 
 import {
   "moonbitstack/moonorm@0.12.2",
-  "moonbitstack/moonsqlite@0.4.3",
-  "moonbitstack/moondb@0.3.3",
-  "moonbitstack/moonpostgres@0.7.3",
-  "moonbitstack/moonmysql@0.8.3",
+  "moonbitstack/moonsqlite@0.4.4",
+  "moonbitstack/moondb@0.4.2",
+  "moonbitstack/moonpostgres@0.7.4",
+  "moonbitstack/moonmysql@0.8.4",
   "moonbitlang/async@0.22.11",
 }
 
