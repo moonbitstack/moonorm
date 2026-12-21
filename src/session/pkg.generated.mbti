@@ -12,12 +12,12 @@ import {
 // Values
 
 // Errors
-pub(all) suberror LostUpdate {
-  LostUpdate(String)
+pub(all) suberror Refused {
+  Conflict(String)
 }
-pub fn LostUpdate::output(Self, &Logger) -> Unit
-pub fn LostUpdate::to_string(Self) -> String
-pub impl Show for LostUpdate
+pub fn Refused::output(Self, &Logger) -> Unit
+pub fn Refused::to_string(Self) -> String
+pub impl Show for Refused
 
 // Types and methods
 pub struct AsyncRowStream[T] {

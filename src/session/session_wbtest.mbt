@@ -163,13 +163,13 @@ pub extend Hero with Debug::{to_repr}
 pub extend Hero with Eq::{not_equal, equal}
 
 ///|
-test "optimistic lock: zero rows affected is a LostUpdate" {
+test "optimistic lock: zero rows affected is a Refused::Conflict" {
   let sess = Session::new(FixedDriver::new(0))
   let caught = try {
     sess.modify_versioned(versioned_update(3), what="account") |> ignore
     false
   } catch {
-    LostUpdate(_) => true
+    Conflict(_) => true
     _ => false
   }
   assert_eq(caught, true)

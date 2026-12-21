@@ -354,7 +354,7 @@ pub fn Select::eq(self : Select, col : String, val : Value) -> Select {
 ///|
 /// Add a boolean `Predicate` tree to the `WHERE` — the parameter-safe `AND`/`OR`/`NOT`
 /// grouping the flat `where_`/`eq` cannot express, e.g.
-/// `where_pred(Or([Cmp(col="a", op="=", val=Int(1)), Cmp(col="b", op="=", val=Int(2))]))`.
+/// `where_pred(Or([Cmp(column="a", op="=", val=Int(1)), Cmp(column="b", op="=", val=Int(2))]))`.
 /// Predicates are ANDed with the other clauses, so mixing `eq(...)` and `where_pred(...)`
 /// composes as one conjunction.
 pub fn Select::where_pred(self : Select, pred : Predicate) -> Select {

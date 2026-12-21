@@ -5,8 +5,8 @@
 /// value as a placeholder, so a `(a = ? OR b = ?)` filter stays fully parameterised.
 /// Attach one to a query with `Select::where_pred`.
 pub(all) enum Predicate {
-  Cmp(col~ : String, op~ : String, val~ : Value)
-  InList(col~ : String, vals~ : Array[Value], negated~ : Bool)
+  Cmp(column~ : String, op~ : String, val~ : Value)
+  InList(column~ : String, vals~ : Array[Value], negated~ : Bool)
   Exists(sub~ : Select, negated~ : Bool)
   And(Array[Predicate])
   Or(Array[Predicate])
@@ -25,7 +25,7 @@ pub fn Predicate::regexp(
     Postgres => "~"
     _ => "REGEXP"
   }
-  Cmp(col~, op~, val=Text(pattern))
+  Cmp(column=col, op~, val=Text(pattern))
 }
 
 ///|
@@ -40,12 +40,12 @@ pub fn regexp_matches(pattern : String, text : String) -> Bool raise {
 /// multi-child `And`/`Or` is wrapped in parentheses so nesting composes correctly.
 pub fn Predicate::build(self : Predicate) -> (String, Array[Value]) {
   match self {
-    Cmp(col~, op~, val~) => {
+    Cmp(column=col, op~, val~) => {
       let params : Array[Value] = []
       let sql = cond_sql({ col, op, val, }, params)
       (sql, params)
     }
-    InList(col~, vals~, negated~) =>
+    InList(column=col, vals~, negated~) =>
       // Empty `IN` matches nothing, empty `NOT IN` matches everything (SQLAlchemy's
       // constant fold). `IN/NOT IN (NULL)` would get both wrong via three-valued
       // NULL logic (`NOT IN (NULL)` is never true).

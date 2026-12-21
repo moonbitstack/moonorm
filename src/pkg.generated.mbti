@@ -187,8 +187,6 @@ pub using @query {type LockClause}
 
 pub using @query {type LockMode}
 
-pub using @session {type LostUpdate}
-
 pub using @schema {type ManyToMany}
 
 pub using @migrate {type Migration}
@@ -206,6 +204,8 @@ pub using @query {type Order}
 pub using @query {type Predicate}
 
 pub using @migrate {type ReflectedIndex}
+
+pub using @session {type Refused}
 
 pub using @schema {type Relation}
 

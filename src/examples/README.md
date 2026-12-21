@@ -34,7 +34,7 @@ connection pool.
 | 14 | [`transactions`](14-transactions/) | `begin` / `commit` / `rollback` over the MockDriver's faithful bracket — the row count witnesses a real rollback | `Session::begin`, `commit`, `rollback` |
 | 15 | [`savepoints`](15-savepoints/) | Nested transactions — `begin_nested` auto-naming and depth-tracking, the raw `savepoint` / `rollback_to` / `release` trio, and the identifier guard | `begin_nested`, `Savepoint`, `savepoint` |
 | 16 | [`isolation`](16-isolation/) | `IsolationLevel` keywords, `TxOptions::to_sql` per dialect, and `begin_with` | `IsolationLevel`, `TxOptions`, `begin_with` |
-| 17 | [`optimistic-lock`](17-optimistic-lock/) | `modify_versioned` running a version-guarded `UPDATE` and raising `LostUpdate` on a stale write | `modify_versioned`, `LostUpdate` |
+| 17 | [`optimistic-lock`](17-optimistic-lock/) | `modify_versioned` running a version-guarded `UPDATE` and raising `Refused::Conflict` on a stale write | `modify_versioned`, `Refused::Conflict` |
 | 18 | [`streaming`](18-streaming/) | Bounded-memory reads: `stream_as` (typed `RowStream`), `stream` (raw cursor), and `query_stream` | `stream_as`, `RowStream`, `stream`, `query_stream` |
 | 19 | [`migrations`](19-migrations/) | A `Migrator` applying and rolling back `Migration`s (idempotent `up`, `down_to`), with `current_version` / `applied_versions` | `Migrator`, `Migration`, `up`, `down_to` |
 | 20 | [`reflection-diff`](20-reflection-diff/) | Reflecting columns from SQLite / PostgreSQL / MySQL metadata rows, `diff_schema`, and `index_ddl` | `reflect_columns`, `reflect_table`, `diff_schema`, `index_ddl` |

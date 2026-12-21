@@ -40,7 +40,10 @@ test "update: a predicate tree narrows it like a query" {
   let (sql, params) = update("t")
     .set("a", Int(1))
     .where_pred(
-      Or([Cmp(col="b", op="=", val=Int(2)), Cmp(col="c", op="=", val=Int(3))]),
+      Or([
+        Cmp(column="b", op="=", val=Int(2)),
+        Cmp(column="c", op="=", val=Int(3)),
+      ]),
     )
     .build()
   assert_eq(sql, "UPDATE t SET a = ? WHERE (b = ? OR c = ?)")
@@ -102,7 +105,7 @@ test "an Update is a safe base to branch from" {
     "UPDATE t SET a = ?, n = n + 1",
   )
   assert_eq(
-    base.where_pred(Cmp(col="k", op="=", val=Int(3))).build().0,
+    base.where_pred(Cmp(column="k", op="=", val=Int(3))).build().0,
     "UPDATE t SET a = ? WHERE k = ?",
   )
   assert_eq(

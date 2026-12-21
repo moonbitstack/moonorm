@@ -8,7 +8,7 @@ test "delete" {
 ///|
 test "delete: predicate tree, subquery, RETURNING" {
   let (p, pp) = delete("t")
-    .where_pred(Not(Cmp(col="a", op="=", val=Int(1))))
+    .where_pred(Not(Cmp(column="a", op="=", val=Int(1))))
     .returning_all()
     .build()
   assert_eq(p, "DELETE FROM t WHERE NOT (a = ?) RETURNING *")
@@ -41,7 +41,7 @@ test "a Delete is a safe base to branch from" {
     "DELETE FROM t WHERE id = ?",
   )
   assert_eq(
-    base.where_pred(Cmp(col="k", op="=", val=Int(3))).build().0,
+    base.where_pred(Cmp(column="k", op="=", val=Int(3))).build().0,
     "DELETE FROM t WHERE k = ?",
   )
   assert_eq(

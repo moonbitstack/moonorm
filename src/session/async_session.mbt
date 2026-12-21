@@ -177,7 +177,7 @@ pub async fn AsyncSession::remove(
 
 ///|
 /// Run a versioned `UPDATE` under optimistic concurrency control, raising
-/// [`LostUpdate`] when no row matched the expected version — see
+/// [`Refused::Conflict`] when no row matched the expected version — see
 /// [`Session::modify_versioned`].
 pub async fn AsyncSession::modify_versioned(
   self : AsyncSession,
@@ -187,7 +187,7 @@ pub async fn AsyncSession::modify_versioned(
   let (sql, params) = stmt.build()
   let res = self.driver.execute(sql, params)
   if res.rows_affected == 0L {
-    raise LostUpdate(
+    raise Conflict(
       what + " was modified concurrently: no row matched the expected version",
     )
   }

@@ -34,10 +34,10 @@ fn main {
   // (name = ? OR name = ?) AND NOT (banned = ?), ANDed with a flat eq().
   let tree : @moonorm.Predicate = And([
     Or([
-      Cmp(col="name", op="=", val=@moondb.Text("lfanke")),
-      Cmp(col="name", op="=", val=@moondb.Text("heke1228")),
+      Cmp(column="name", op="=", val=@moondb.Text("lfanke")),
+      Cmp(column="name", op="=", val=@moondb.Text("heke1228")),
     ]),
-    Not(Cmp(col="banned", op="=", val=@moondb.Bool(true))),
+    Not(Cmp(column="banned", op="=", val=@moondb.Bool(true))),
   ])
   let (sql, params) = @moonorm.select("users")
     .column("id")
@@ -50,7 +50,7 @@ fn main {
 
   // InList renders a parameterised IN; an empty list constant-folds.
   let inpred : @moonorm.Predicate = InList(
-    col="id",
+    column="id",
     vals=[@moondb.Int(233), @moondb.Int(23333), @moondb.Int(66666)],
     negated=false,
   )
@@ -59,7 +59,7 @@ fn main {
   println("-- Predicate::build for an IN list")
   println(isql)
   println("params: " + params_str(iparams))
-  let empty_in : @moonorm.Predicate = InList(col="id", vals=[], negated=true)
+  let empty_in : @moonorm.Predicate = InList(column="id", vals=[], negated=true)
   let (esql, _) = empty_in.build()
   println("")
   println("-- empty NOT IN constant-folds to always-true")

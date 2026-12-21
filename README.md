@@ -62,7 +62,7 @@ not their constructors, so `@moonorm.Postgres` does not resolve. Write the bare
 constructor and let the expected type pick it: `stmt.build_for(Postgres)`. Where
 nothing gives the type, annotate or name the subpackage:
 `let levels : Array[@moonorm.IsolationLevel] = [ReadCommitted, Serializable]`, or
-`catch { @session.LostUpdate(msg) => ... }`.
+`catch { @session.Refused::Conflict(msg) => ... }`.
 
 ## Quickstart
 
@@ -713,7 +713,7 @@ pub fn cte() -> (String, Array[@moondb.Value]) {
 ```
 
 Optimistic concurrency control: write an UPDATE that bumps the version and guards
-on the one you read; `modify_versioned` runs it and raises `LostUpdate` if no row
+on the one you read; `modify_versioned` runs it and raises `Refused::Conflict` if no row
 matched — the update was lost to a concurrent writer:
 
 ```moonbit
@@ -723,7 +723,7 @@ pub fn optimistic(sess : @moonorm.Session, current : Int) -> Unit raise {
     .set("version", @moondb.Int(current + 1))
     .where_("id", "=", @moondb.Int(1))
     .where_("version", "=", @moondb.Int(current)) // the guard
-  sess.modify_versioned(stmt, what="account") |> ignore // raises LostUpdate on a stale version
+  sess.modify_versioned(stmt, what="account") |> ignore // raises Refused::Conflict on a stale version
 }
 ```
 

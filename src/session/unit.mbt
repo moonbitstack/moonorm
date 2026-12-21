@@ -188,7 +188,7 @@ pub fn[T] Session::merge(
 /// `Session.refresh`. It is what a caller reaches for after a savepoint rollback or a
 /// trigger changed the row behind its back.
 ///
-/// Raises `QueryError` when the record carries no primary key, and `LostUpdate` when
+/// Raises `QueryError` when the record carries no primary key, and `Refused::Conflict` when
 /// the row is gone: a refresh that silently returned the stale record would be worse
 /// than one that says the row is no longer there.
 pub fn[T] Session::refresh(
@@ -200,7 +200,7 @@ pub fn[T] Session::refresh(
   let (sql, params) = key_query(model, key)
   let rows = self.driver.query(sql, params)
   if rows.length() == 0 {
-    raise LostUpdate(model.table + ": the row to refresh is gone")
+    raise Conflict(model.table + ": the row to refresh is gone")
   }
   let fresh = model.map_row(rows[0])
   self.core.remember(model, fresh)

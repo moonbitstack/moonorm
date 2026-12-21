@@ -67,7 +67,7 @@ pub using @session {
   type HookContext,
   type HookEvent,
   type IsolationLevel,
-  type LostUpdate,
+  type Refused,
   type RowStream,
   type Savepoint,
   type Session,

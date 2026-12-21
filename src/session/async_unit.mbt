@@ -113,7 +113,7 @@ pub async fn[T] AsyncSession::merge(
 
 ///|
 /// Re-read `record`'s row and replace it in the identity map — the awaited
-/// [`Session::refresh`]. Raises [`LostUpdate`] when the row is gone.
+/// [`Session::refresh`]. Raises [`Refused::Conflict`] when the row is gone.
 pub async fn[T] AsyncSession::refresh(
   self : AsyncSession,
   model : @schema.Model[T],
@@ -123,7 +123,7 @@ pub async fn[T] AsyncSession::refresh(
   let (sql, params) = key_query(model, key)
   let rows = self.driver.query(sql, params)
   if rows.length() == 0 {
-    raise LostUpdate(model.table + ": the row to refresh is gone")
+    raise Conflict(model.table + ": the row to refresh is gone")
   }
   let fresh = model.map_row(rows[0])
   self.core.remember(model, fresh)

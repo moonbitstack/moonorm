@@ -4,8 +4,8 @@ test "where_pred: OR grouping stays parameterized" {
     .column("id")
     .where_pred(
       Or([
-        Cmp(col="name", op="=", val=Text("a")),
-        Cmp(col="name", op="=", val=Text("b")),
+        Cmp(column="name", op="=", val=Text("a")),
+        Cmp(column="name", op="=", val=Text("b")),
       ]),
     )
     .build()
@@ -21,8 +21,11 @@ test "where_pred: nested AND/OR/NOT and mixing with eq" {
     .eq("active", Bool(true))
     .where_pred(
       And([
-        Or([Cmp(col="a", op=">", val=Int(1)), Cmp(col="b", op="<", val=Int(9))]),
-        Not(Cmp(col="c", op="=", val=Int(0))),
+        Or([
+          Cmp(column="a", op=">", val=Int(1)),
+          Cmp(column="b", op="<", val=Int(9)),
+        ]),
+        Not(Cmp(column="c", op="=", val=Int(0))),
       ]),
     )
     .build()
@@ -37,7 +40,9 @@ test "where_pred: nested AND/OR/NOT and mixing with eq" {
 ///|
 test "where_pred: IN list inside a predicate tree" {
   let (sql, _) = select("t")
-    .where_pred(InList(col="id", vals=[Int(1), Int(2), Int(3)], negated=false))
+    .where_pred(
+      InList(column="id", vals=[Int(1), Int(2), Int(3)], negated=false),
+    )
     .build()
   assert_eq(sql, "SELECT * FROM t WHERE id IN (?, ?, ?)")
 }

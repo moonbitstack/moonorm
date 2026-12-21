@@ -135,8 +135,8 @@ pub fn Order::not_equal(Self, Self) -> Bool
 type OrderTerm
 
 pub(all) enum Predicate {
-  Cmp(col~ : String, op~ : String, val~ : @moondb.Value)
-  InList(col~ : String, vals~ : Array[@moondb.Value], negated~ : Bool)
+  Cmp(column~ : String, op~ : String, val~ : @moondb.Value)
+  InList(column~ : String, vals~ : Array[@moondb.Value], negated~ : Bool)
   Exists(sub~ : Select, negated~ : Bool)
   And(Array[Predicate])
   Or(Array[Predicate])

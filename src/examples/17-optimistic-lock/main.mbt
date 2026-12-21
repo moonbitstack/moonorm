@@ -1,6 +1,6 @@
 ///|
 /// Optimistic concurrency control: `Session::modify_versioned` runs a version-guarded
-/// `UPDATE` and raises `LostUpdate` when it matches no row — the row's version moved
+/// `UPDATE` and raises `Refused::Conflict` when it matches no row — the row's version moved
 /// on since it was read (SQLAlchemy's `version_id_col` / `StaleDataError`). The new
 /// values and the version guard both bind as `?`, so the whole check stays
 /// injection-safe. The success path runs over `@moondb.MockDriver`; the lost-update
@@ -101,13 +101,13 @@ fn main {
     e => println("unexpected: \{e}")
   }
 
-  // Lost update: no row matched the expected version -> LostUpdate, not a silent no-op.
+  // Lost update: no row matched the expected version -> Refused::Conflict, not a silent no-op.
   let sess2 = @moonorm.Session::new(Stale::{ affected: 0L, })
   try {
     sess2.modify_versioned(stmt(), what="hero") |> ignore
     println("-- unexpected: stale write succeeded")
   } catch {
-    @session.LostUpdate(msg) => println("-- LostUpdate raised: " + msg)
+    @session.Conflict(msg) => println("-- Refused::Conflict raised: " + msg)
     e => println("-- other error: \{e}")
   }
   sess2.close()

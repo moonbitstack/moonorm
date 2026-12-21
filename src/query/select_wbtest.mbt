@@ -403,7 +403,7 @@ test "branching leaves the base untouched, clause by clause" {
     "SELECT id FROM t WHERE k IN (SELECT id FROM z)" + tail,
   )
   assert_eq(
-    base.where_pred(Cmp(col="k", op="=", val=Int(1))).build().0,
+    base.where_pred(Cmp(column="k", op="=", val=Int(1))).build().0,
     "SELECT id FROM t WHERE k = ?" + tail,
   )
   assert_eq(base.build().0, "SELECT id FROM t" + tail)

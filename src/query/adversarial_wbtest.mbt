@@ -83,13 +83,13 @@ test "adversarial: an empty IN is a constant, never IN ()" {
 
   let (u_sql, u_params) = update("t")
     .set("v", Int(1))
-    .where_pred(InList(col="k", vals=[], negated=false))
+    .where_pred(InList(column="k", vals=[], negated=false))
     .build()
   assert_eq(u_sql, "UPDATE t SET v = ? WHERE 1 = 0")
   assert_eq(u_params.length(), 1)
 
   let (d_sql, _) = delete("t")
-    .where_pred(InList(col="k", vals=[], negated=false))
+    .where_pred(InList(column="k", vals=[], negated=false))
     .build()
   assert_eq(d_sql, "DELETE FROM t WHERE 1 = 0")
 

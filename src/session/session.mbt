@@ -182,19 +182,19 @@ pub fn Session::remove(
 }
 
 ///|
-/// A lost update was detected: an optimistic-lock `UPDATE` matched no row because
-/// the row's version had already moved on since it was read. Raised by
-/// `Session::modify_versioned`.
-pub(all) suberror LostUpdate {
-  LostUpdate(String)
+/// A conflict refused under optimistic concurrency control: an optimistic-lock
+/// `UPDATE` matched no row because the row's version had already moved on since
+/// it was read. Raised by `Session::modify_versioned`.
+pub(all) suberror Refused {
+  Conflict(String)
 }
 
 ///|
-/// Prints the row and the version that was expected, which is what a caller needs
-/// to decide whether to reload and retry.
-pub impl Show for LostUpdate with fn output(self : LostUpdate, logger : &Logger) -> Unit {
-  let LostUpdate(m) = self
-  logger.write_string("LostUpdate: " + m)
+/// Prints the conflict reason, which is what a caller needs to decide whether
+/// to reload and retry.
+pub impl Show for Refused with fn output(self : Refused, logger : &Logger) -> Unit {
+  let Conflict(m) = self
+  logger.write_string("Refused(Conflict): " + m)
 }
 
 ///|
@@ -202,7 +202,7 @@ pub impl Show for LostUpdate with fn output(self : LostUpdate, logger : &Logger)
 /// the version predicate in its `WHERE` (e.g. `where_(version_col, "=",
 /// expected)`) and bump the version column in its `SET`. If the update matches no
 /// row the version has moved on since it was read — a lost update — and this raises
-/// `LostUpdate` instead of silently doing nothing, the faithful equivalent of
+/// `Refused::Conflict` instead of silently doing nothing, the faithful equivalent of
 /// SQLAlchemy's `version_id_col` StaleDataError. The whole statement is
 /// parameterised, so both the version guard and the new values stay bound.
 pub fn Session::modify_versioned(
@@ -213,7 +213,7 @@ pub fn Session::modify_versioned(
   let (sql, params) = stmt.build()
   let res = self.driver.execute(sql, params)
   if res.rows_affected == 0L {
-    raise LostUpdate(
+    raise Conflict(
       what + " was modified concurrently: no row matched the expected version",
     )
   }
@@ -796,4 +796,4 @@ fn[S, T] bucket_many(
 }
 
 ///|
-pub extend LostUpdate with Show::{to_string, output}
+pub extend Refused with Show::{to_string, output}
