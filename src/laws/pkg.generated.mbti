@@ -8,6 +8,8 @@ pub fn clamp_offset(Int32) -> Int32
 
 pub fn page_end(Int32, Int32) -> Int32
 
+pub fn savepoint_rollback_restores(Int32, Int32) -> Int32
+
 // Errors
 
 // Types and methods

@@ -8,7 +8,7 @@ repository = "https://github.com/moonbitstack/moonorm"
 
 license = "Apache-2.0"
 
-keywords = [ "moonorm", "sqlite", "integration", "test", "moonbit" ]
+keywords = [ "moonorm", "sqlite", "integration", "test" ]
 
 description = "End-to-end integration tests wiring published moonorm + moonsqlite against a real SQLite file. Not published; exists so CI proves the ORM runs migrations and a Session over a real backend."
 

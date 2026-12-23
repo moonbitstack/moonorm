@@ -33,3 +33,18 @@ pub fn page_end(
 } {
   offset + limit
 }
+
+///|
+pub fn savepoint_rollback_restores(
+  saved : Int32,
+  added : Int32,
+) -> Int32 where {
+  proof_require: saved >= 0 &&
+  added >= 0 &&
+  saved <= 1000000 &&
+  added <= 1000000,
+  proof_ensure: r => r == saved,
+} {
+  let after_push = saved + added
+  after_push - added
+}
