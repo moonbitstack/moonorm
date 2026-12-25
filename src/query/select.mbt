@@ -364,6 +364,18 @@ pub fn Select::where_pred(self : Select, pred : Predicate) -> Select {
 }
 
 ///|
+/// Fluent dialect-aware regular-expression filter (`col ~ ?` on Postgres,
+/// `col REGEXP ?` on SQLite/MySQL/others).
+pub fn Select::where_regexp(
+  self : Select,
+  col : String,
+  pattern : String,
+  dialect~ : Dialect = Sqlite,
+) -> Select {
+  self.where_pred(Predicate::regexp(col, pattern, dialect~))
+}
+
+///|
 /// Attach a common table expression: `WITH name AS (sub)`. Repeatable — several
 /// CTEs render comma-separated in one leading `WITH`. The subquery is parameterised
 /// like any other statement; its bound values lead the final params list because

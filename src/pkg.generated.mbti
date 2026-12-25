@@ -132,6 +132,8 @@ pub fn sqlite_tables_query() -> String
 
 pub fn table_names_of(Array[@moondb.Row]) -> Array[String] raise @moondb.DbError
 
+pub fn table_of_model(@moonmodel.Model, table_name? : String, naming? : &@schema.NamingStrategy) -> @schema.TableSpec
+
 pub fn update(String) -> @query.Update
 
 pub fn user_type(sqlite~ : String, postgres~ : String, mysql~ : String) -> @schema.ColumnType

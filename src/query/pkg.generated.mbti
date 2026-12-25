@@ -196,6 +196,7 @@ pub fn Select::where_not_exists(Self, Self) -> Self
 pub fn Select::where_not_in(Self, String, Self) -> Self
 pub fn Select::where_not_in_values(Self, String, Array[@moondb.Value]) -> Self
 pub fn Select::where_pred(Self, Predicate) -> Self
+pub fn Select::where_regexp(Self, String, String, dialect? : Dialect) -> Self
 pub fn Select::window(Self, String, partition_by? : Array[String], order_by? : Array[(String, Order)], as_? : String) -> Self
 pub fn Select::with_cte(Self, String, Self) -> Self
 pub fn Select::with_recursive(Self, String, Self, Self, all? : Bool) -> Self

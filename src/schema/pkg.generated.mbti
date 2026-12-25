@@ -51,6 +51,8 @@ pub fn rename_table_sql(String, String) -> String
 
 pub let snake_case : SnakeCase
 
+pub fn table_of_model(@moonmodel.Model, table_name? : String, naming? : &NamingStrategy) -> TableSpec
+
 pub fn user_type(sqlite~ : String, postgres~ : String, mysql~ : String) -> ColumnType
 
 // Errors

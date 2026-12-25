@@ -1,16 +1,19 @@
+// Copyright 2026 Leo Cheng
+// SPDX-License-Identifier: Apache-2.0
+
 ///|
-test "Predicate::regexp renders dialect-aware operators and evaluates via moonregex" {
-  let (pg_sql, pg_params) = Predicate::regexp(
-    "email",
-    "^ada@",
-    dialect=Postgres,
-  ).build()
-  assert_eq(pg_sql, "email ~ ?")
+test "Select::where_regexp renders dialect-specific regex operator" {
+  let (pg_sql, pg_params) = select("users")
+    .where_regexp("email", "^ada@", dialect=Postgres)
+    .build()
+  assert_true(pg_sql.contains("email ~ ?"))
   assert_eq(pg_params, [@moondb.Value::Text("^ada@")])
 
-  let (sq_sql, _) = Predicate::regexp("email", "^ada@", dialect=Sqlite).build()
-  assert_eq(sq_sql, "email REGEXP ?")
-
-  assert_true(regexp_matches("^ada@.*\\.org$", "ada@lovelace.org"))
-  assert_false(regexp_matches("^ada@.*\\.org$", "grace@hopper.org"))
+  let (sq_sql, sq_params) = select("users")
+    .where_regexp("email", "^ada@", dialect=Sqlite)
+    .build()
+  assert_true(sq_sql.contains("email REGEXP ?"))
+  assert_eq(sq_params, [@moondb.Value::Text("^ada@")])
+  assert_eq(try! regexp_matches("^ada@", "ada@moonbit.org"), true)
+  assert_eq(try! regexp_matches("^ada@", "bob@moonbit.org"), false)
 }

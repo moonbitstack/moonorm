@@ -44,4 +44,18 @@ test "TableSpec::of_model projects moonmodel types and constraints" {
 
   let prefixed = TableSpec::of_model(model, naming={ prefix: "app", })
   assert_eq(prefixed.name, "app_order_item")
+
+  let via_fn = table_of_model(
+    model,
+    table_name="custom_orders",
+    naming=identity_naming,
+  )
+  assert_eq(via_fn.name, "custom_orders")
+  let ddl = create_table_sql(
+    via_fn.name,
+    via_fn.columns,
+    @query.Dialect::Postgres,
+  )
+  assert_true(ddl.contains("custom_orders"))
+  assert_true(ddl.contains("itemCode"))
 }

@@ -142,3 +142,13 @@ pub fn TableSpec::of_model(
   }
   TableSpec::new(tname, columns_of_model(model, naming~))
 }
+
+///|
+/// Function form of `TableSpec::of_model` projecting a `@moonmodel.Model` into a `TableSpec`.
+pub fn table_of_model(
+  model : @moonmodel.Model,
+  table_name? : String,
+  naming~ : &NamingStrategy = snake_case,
+) -> TableSpec {
+  TableSpec::of_model(model, table_name?, naming~)
+}

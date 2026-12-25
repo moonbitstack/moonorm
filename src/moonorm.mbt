@@ -59,6 +59,7 @@ pub using @schema {
   identity_naming,
   many_to_many,
   snake_case,
+  table_of_model,
   user_type,
 }
 
