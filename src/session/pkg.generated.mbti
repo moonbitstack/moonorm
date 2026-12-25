@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbitstack/moonorm/session"
 
 import {
@@ -46,6 +46,7 @@ pub struct AsyncSession {
 }
 pub async fn AsyncSession::add(Self, @query.Insert) -> @moondb.ExecResult raise @moondb.DbError
 pub fn[T] AsyncSession::add_all(Self, @schema.Model[T], Array[T]) -> Unit
+pub fn AsyncSession::add_interceptor(Self, &Interceptor) -> Unit
 pub fn[T] AsyncSession::add_record(Self, @schema.Model[T], T) -> Unit
 pub async fn[T] AsyncSession::all(Self, @schema.Model[T]) -> Array[T] raise @moondb.DbError
 pub async fn AsyncSession::begin(Self) -> Unit raise @moondb.DbError
@@ -168,6 +169,7 @@ pub struct Session {
 }
 pub fn Session::add(Self, @query.Insert) -> @moondb.ExecResult raise @moondb.DbError
 pub fn[T] Session::add_all(Self, @schema.Model[T], Array[T]) -> Unit
+pub fn Session::add_interceptor(Self, &Interceptor) -> Unit
 pub fn[T] Session::add_record(Self, @schema.Model[T], T) -> Unit
 pub fn[T] Session::all(Self, @schema.Model[T]) -> Array[T] raise @moondb.DbError
 pub fn Session::begin(Self) -> Unit raise @moondb.DbError
@@ -232,3 +234,8 @@ pub fn TxOptions::to_sql(Self, @query.Dialect) -> Array[String]
 // Type aliases
 
 // Traits
+pub(open) trait Interceptor {
+  fn before_flush(Self, HookContext) -> Unit raise @moondb.DbError
+  fn after_flush(Self, HookContext) -> Unit raise @moondb.DbError
+  fn before_execute(Self, String, Array[@moondb.Value]) -> Unit raise @moondb.DbError
+}

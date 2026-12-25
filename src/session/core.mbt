@@ -82,6 +82,8 @@ struct Core {
   mut restore : Array[String]
   // Event listeners, in registration order (see `Session::on`).
   hooks : Array[(HookEvent, (HookContext) -> Unit raise @moondb.DbError)]
+  // Registered query/flush interceptors (see `Session::add_interceptor`).
+  interceptors : Array[&Interceptor]
 }
 
 ///|
@@ -107,6 +109,7 @@ fn Core::new() -> Core {
     marks: [],
     restore: [],
     hooks: [],
+    interceptors: [],
   }
 }
 

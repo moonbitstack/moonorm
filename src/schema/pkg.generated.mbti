@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbitstack/moonorm/schema"
 
 import {
@@ -13,6 +13,8 @@ pub fn add_column_sql(String, Column, @query.Dialect) -> String
 
 pub fn[S, T, V : @moondb.ToValue] belongs_to(Model[T], String, (S) -> V) -> Relation[S, T]
 
+pub fn[T, V : TypeCodec] codec_field(String, ColumnType, (T) -> V, primary_key? : Bool, autoincrement? : Bool, nullable? : Bool, unique? : Bool, default? : String, checks? : Array[String], references? : (String, String), on_delete? : String, on_update? : String) -> Field[T]
+
 pub fn column(String, ColumnType, primary_key? : Bool, autoincrement? : Bool, nullable? : Bool, unique? : Bool, default? : String, checks? : Array[String], references? : (String, String), on_delete? : String, on_update? : String) -> Column
 
 pub fn columns_of_model(@moonmodel.Model, naming? : &NamingStrategy) -> Array[Column]
@@ -22,6 +24,8 @@ pub fn create_index_sql(String, String, Array[String], unique? : Bool, if_not_ex
 pub fn create_table_sql(String, Array[Column], @query.Dialect, if_not_exists? : Bool) -> String
 
 pub fn custom_column_type(sqlite~ : String, postgres~ : String, mysql~ : String) -> CustomColumnType
+
+pub fn[V : TypeCodec] decode_value(@moondb.Value) -> V raise @moondb.DbError
 
 pub fn drop_column_sql(String, String) -> String
 
@@ -210,4 +214,9 @@ pub fn TableSpec::of_model(@moonmodel.Model, table_name? : String, naming? : &Na
 pub(open) trait NamingStrategy {
   fn table_name(Self, String) -> String
   fn column_name(Self, String) -> String
+}
+
+pub(open) trait TypeCodec {
+  fn encode(Self) -> @moondb.Value
+  fn decode(@moondb.Value) -> Self raise @moondb.DbError
 }

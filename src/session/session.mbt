@@ -52,6 +52,9 @@ pub fn Session::execute(
   sql : String,
   params : Array[@moondb.Value],
 ) -> @moondb.ExecResult raise @moondb.DbError {
+  for interceptor in self.core.interceptors {
+    interceptor.before_execute(sql, params)
+  }
   self.driver.execute(sql, params)
 }
 
@@ -62,6 +65,9 @@ pub fn Session::query(
   sql : String,
   params : Array[@moondb.Value],
 ) -> Array[@moondb.Row] raise @moondb.DbError {
+  for interceptor in self.core.interceptors {
+    interceptor.before_execute(sql, params)
+  }
   self.driver.query(sql, params)
 }
 
@@ -294,6 +300,13 @@ pub fn Session::transaction(
         _ => Err(())
       }
       ignore(undone)
+      let restored = try {
+        self.end_transaction()
+        Ok(())
+      } catch {
+        _ => Err(())
+      }
+      ignore(restored)
       raise e
     }
   }
@@ -419,6 +432,7 @@ pub fn Session::begin_with(
   // Remember what to undo before any of it is sent: a `begin` that then fails still
   // leaves the option set on the connection.
   self.core.restore = opts.restore_sql(self.dialect)
+  errdefer (self.end_transaction() catch { _ => () })
   if tx_opts_before_begin(self.dialect) {
     for s in stmts {
       self.driver.execute(s, []) |> ignore

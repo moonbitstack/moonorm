@@ -56,6 +56,9 @@ pub async fn AsyncSession::execute(
   sql : String,
   params : Array[@moondb.Value],
 ) -> @moondb.ExecResult raise @moondb.DbError {
+  for interceptor in self.core.interceptors {
+    interceptor.before_execute(sql, params)
+  }
   self.driver.execute(sql, params)
 }
 
@@ -66,6 +69,9 @@ pub async fn AsyncSession::query(
   sql : String,
   params : Array[@moondb.Value],
 ) -> Array[@moondb.Row] raise @moondb.DbError {
+  for interceptor in self.core.interceptors {
+    interceptor.before_execute(sql, params)
+  }
   self.driver.query(sql, params)
 }
 
@@ -259,6 +265,13 @@ pub async fn AsyncSession::transaction(
         _ => Err(())
       }
       ignore(undone)
+      let restored = try {
+        self.end_transaction()
+        Ok(())
+      } catch {
+        _ => Err(())
+      }
+      ignore(restored)
       raise e
     }
   }
@@ -340,21 +353,37 @@ pub async fn AsyncSession::begin_nested(
 /// Begin a transaction with explicit isolation / read-only options, ordered for the
 /// session's dialect exactly as [`Session::begin_with`] does. The statements that undo
 /// a connection-level option run when `commit` or `rollback` ends the transaction.
+
+///|
 pub async fn AsyncSession::begin_with(
   self : AsyncSession,
   opts : TxOptions,
 ) -> Unit raise @moondb.DbError {
   let stmts = opts.to_sql(self.dialect)
   self.core.restore = opts.restore_sql(self.dialect)
-  if tx_opts_before_begin(self.dialect) {
-    for s in stmts {
-      self.driver.execute(s, []) |> ignore
+  let outcome : Result[Unit, @moondb.DbError] = try {
+    if tx_opts_before_begin(self.dialect) {
+      for s in stmts {
+        self.driver.execute(s, []) |> ignore
+      }
+      self.driver.begin()
+    } else {
+      self.driver.begin()
+      for s in stmts {
+        self.driver.execute(s, []) |> ignore
+      }
     }
-    self.driver.begin()
-  } else {
-    self.driver.begin()
-    for s in stmts {
-      self.driver.execute(s, []) |> ignore
+    Ok(())
+  } catch {
+    e => Err(e)
+  }
+  match outcome {
+    Ok(_) => ()
+    Err(e) => {
+      self.end_transaction() catch {
+        _ => ()
+      }
+      raise e
     }
   }
 }

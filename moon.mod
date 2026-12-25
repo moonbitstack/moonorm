@@ -1,6 +1,6 @@
 name = "moonbitstack/moonorm"
 
-version = "0.14.0"
+version = "0.15.0"
 
 readme = "README.md"
 
@@ -36,10 +36,10 @@ keywords = [
 description = "An ORM and SQL toolkit for MoonBit."
 
 import {
-  "moonbitstack/moondb@0.5.0",
-  "moonbitstack/moonast@0.3.3",
-  "moonbitstack/moonmodel@0.2.6",
-  "moonbitstack/moonregex@0.2.2",
+  "moonbitstack/moondb@0.5.1",
+  "moonbitstack/moonast@0.4.0",
+  "moonbitstack/moonmodel@0.3.0",
+  "moonbitstack/moonregex@0.3.0",
   "moonbitlang/parser@0.4.9",
   "moonbitlang/async@0.22.11",
 }

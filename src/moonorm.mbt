@@ -46,10 +46,13 @@ pub using @schema {
   type SnakeCase,
   type TableSpec,
   trait NamingStrategy,
+  trait TypeCodec,
   belongs_to,
+  codec_field,
   column,
   columns_of_model,
   custom_column_type,
+  decode_value,
   field,
   index,
   has_many,
@@ -72,6 +75,7 @@ pub using @session {
   type Savepoint,
   type Session,
   type TxOptions,
+  trait Interceptor,
 }
 
 ///|

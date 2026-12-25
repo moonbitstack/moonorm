@@ -34,10 +34,10 @@
     <div class="doc-grid">
       <aside class="side">
         <div class="grp">Packages</div>
-        <a href="#moonorm">moonorm<span class="n">60</span></a>
-<a href="#schema">schema<span class="n">75</span></a>
+        <a href="#moonorm">moonorm<span class="n">62</span></a>
+<a href="#schema">schema<span class="n">78</span></a>
 <a href="#query">query<span class="n">101</span></a>
-<a href="#session">session<span class="n">99</span></a>
+<a href="#session">session<span class="n">102</span></a>
 <a href="#engine">engine<span class="n">10</span></a>
 <a href="#migrate">migrate<span class="n">77</span></a>
 <a href="#mapper">mapper<span class="n">4</span></a>
@@ -46,12 +46,12 @@
         <section class="hero compact" style="padding-top:var(--s5)">
           <p class="eyebrow">API · generated</p>
           <h1 style="font-size:clamp(30px,4vw,46px)">Public surface</h1>
-          <p class="lede">426 declarations across 7 packages, read out of <code class="inline">pkg.generated.mbti</code> and described from the <code class="inline">///</code> docs in the sources.</p>
+          <p class="lede">434 declarations across 7 packages, read out of <code class="inline">pkg.generated.mbti</code> and described from the <code class="inline">///</code> docs in the sources.</p>
         </section>
 <section class="section first" id="moonorm">
 <p class="eyebrow">moonbitstack/moonorm</p>
 <h2>moonorm</h2>
-<h3>Functions &amp; methods <span class="count">60</span></h3>
+<h3>Functions &amp; methods <span class="count">62</span></h3>
 <div class="entry"><pre class="signature">pub fn add_column(String, @schema.Column) -&gt; @migrate.Op</pre><div class="doc"><p>Add one column.</p></div></div>
 <div class="entry"><pre class="signature">pub fn add_foreign_key(String, String, Array[String], String, Array[String], on_delete? : String, on_update? : String) -&gt; @migrate.Op</pre><div class="doc"><p>Add a foreign-key constraint to an existing table. SQLite cannot add one without rebuilding the table, so it raises there.</p></div></div>
 <div class="entry"><pre class="signature">pub fn alter_column(String, String, new_name? : String, col_type? : @schema.ColumnType, nullable? : Bool, default? : String, drop_default? : Bool) -&gt; @migrate.Op</pre><div class="doc"><p>Change a column: its name, its type, its nullability, or its default. Only the parts given are rendered. SQLite cannot change a type or a nullability in place, so that combination raises and points at <code class="inline">rebuild_table</code>.</p></div></div>
@@ -61,11 +61,13 @@
 <div class="entry"><pre class="signature">pub fn[S, T, V : @moondb.ToValue] belongs_to(@schema.Model[T], String, (S) -&gt; V) -&gt; @schema.Relation[S, T]</pre><div class="doc"><p>A N:1 relationship: <code class="inline">child</code> -&gt; its single parent in <code class="inline">target</code>, matched by the parent's <code class="inline">target_key</code> column (usually its primary key) equalling the foreign key extracted from the child by <code class="inline">child_key</code>. Load it with <code class="inline">Session::load_one</code>.</p></div></div>
 <div class="entry"><pre class="signature">pub fn case_(Array[(String, String)], else_? : String) -&gt; String</pre><div class="doc"><p>A searched <code class="inline">CASE</code> expression: each <code class="inline">(condition, result)</code> pair becomes one <code class="inline">WHEN … THEN …</code>, and a non-empty <code class="inline">else_</code> the trailing <code class="inline">ELSE</code>. Identifier-level like <code class="inline">func</code>. With no branches there is nothing to test, so it folds to <code class="inline">else_</code> (or <code class="inline">NULL</code>), which is what an all-branchless <code class="inline">CASE</code> would evaluate to anyway.</p></div></div>
 <div class="entry"><pre class="signature">pub fn cast(String, String) -&gt; String</pre><div class="doc"><p>A type conversion: <code class="inline">cast("price", "NUMERIC(10,2)")</code> renders <code class="inline">CAST(price AS NUMERIC(10,2))</code>. Identifier-level like <code class="inline">func</code>.</p></div></div>
+<div class="entry"><pre class="signature">pub fn[T, V : @schema.TypeCodec] codec_field(String, @schema.ColumnType, (T) -&gt; V, primary_key? : Bool, autoincrement? : Bool, nullable? : Bool, unique? : Bool, default? : String, checks? : Array[String], references? : (String, String), on_delete? : String, on_update? : String) -&gt; @schema.Field[T]</pre><div class="doc"><p>Declare a model field backed by an explicit pair of <code class="inline">encode</code>/<code class="inline">decode</code> closures or any <code class="inline">@moondb.Value</code> codec helper.</p></div></div>
 <div class="entry"><pre class="signature">pub fn column(String, @schema.ColumnType, primary_key? : Bool, autoincrement? : Bool, nullable? : Bool, unique? : Bool, default? : String, checks? : Array[String], references? : (String, String), on_delete? : String, on_update? : String) -&gt; @schema.Column</pre><div class="doc"><p>Declare a <code class="inline">Column</code>. <code class="inline">primary_key</code> and <code class="inline">references</code> default off; a primary-key column is <code class="inline">NOT NULL</code> implicitly (SQLite treats INTEGER PRIMARY KEY as the rowid), and <code class="inline">nullable</code> defaults to <code class="inline">true</code> for every other column.</p></div></div>
 <div class="entry"><pre class="signature">pub fn columns_of_model(@moonmodel.Model, naming? : &amp;@schema.NamingStrategy) -&gt; Array[@schema.Column]</pre><div class="doc"><p>Project a <code class="inline">@moonmodel.Model</code> into <code class="inline">moonorm</code> <code class="inline">Column</code> definitions.</p></div></div>
 <div class="entry"><pre class="signature">pub fn create_index(String, String, Array[String], unique? : Bool, if_not_exists? : Bool) -&gt; @migrate.Op</pre><div class="doc"><p>Create an index.</p></div></div>
 <div class="entry"><pre class="signature">pub fn create_table(String, Array[@schema.Column], if_not_exists? : Bool) -&gt; @migrate.Op</pre><div class="doc"><p>Create a table from its column list.</p></div></div>
 <div class="entry"><pre class="signature">pub fn custom_column_type(sqlite~ : String, postgres~ : String, mysql~ : String) -&gt; @schema.CustomColumnType</pre><div class="doc"><p>Declare a user-defined storage type from its per-dialect SQL spelling.</p></div></div>
+<div class="entry"><pre class="signature">pub fn[V : @schema.TypeCodec] decode_value(@moondb.Value) -&gt; V raise @moondb.DbError</pre><div class="doc"><p>Decode a column value through its [<code class="inline">TypeCodec</code>] implementation.</p></div></div>
 <div class="entry"><pre class="signature">pub fn delete(String) -&gt; @query.Delete</pre><div class="doc"><p>Start a DELETE from <code class="inline">table</code>.</p></div></div>
 <div class="entry"><pre class="signature">pub fn diff_schema(Array[@schema.Column], Array[@schema.Column], dialect? : @query.Dialect) -&gt; Array[@migrate.ColumnDiff]</pre><div class="doc"><p>Diff a model's <code class="inline">declared</code> columns against the <code class="inline">reflected</code> ones from a live table: declared-only columns are <code class="inline">Added</code>, reflected-only are <code class="inline">Removed</code>, and a name in both with a different <code class="inline">col_type</code> is <code class="inline">TypeChanged</code>. An empty result means the table matches the model. This is the write half of autogenerate — feed the diff to DDL to synthesise the migration.</p><p>Scope: reflection recovers only a column's storage type, so declare a model at the same granularity to avoid spurious diffs — a <code class="inline">Bool</code> stored as <code class="inline">INTEGER</code> reflects as <code class="inline">Int</code>, <code class="inline">Uuid</code>/<code class="inline">Json</code> stored as <code class="inline">TEXT</code> reflect as <code class="inline">Text</code>. And the diff reports add/remove/type only, not nullable / default / unique / PK / FK changes.</p><p>With <code class="inline">dialect</code> the types compare as that engine writes them, so a <code class="inline">BigIntType</code> declared against SQLite, where every integer is <code class="inline">INTEGER</code>, is no change; without it they compare as declared.</p></div></div>
 <div class="entry"><pre class="signature">pub fn drop_column(String, String) -&gt; @migrate.Op</pre><div class="doc"><p>Drop one column.</p></div></div>
@@ -116,7 +118,7 @@
 <section class="section" id="schema">
 <p class="eyebrow">moonbitstack/moonorm/schema</p>
 <h2>schema</h2>
-<h3>Types <span class="count">14</span></h3>
+<h3>Types <span class="count">15</span></h3>
 <div class="entry"><pre class="signature">pub(all) struct Column {
   name : String
   col_type : ColumnType
@@ -207,9 +209,14 @@
   columns : Array[Column]
   indexes : Array[Index]
 }</pre><div class="doc"><p>One table described by its columns and indexes — the record-type-free view of a <code class="inline">Model</code>. Two <code class="inline">TableSpec</code>s are what a schema comparison needs: a name, the ordered columns, and the indexes on them.</p></div></div>
-<h3>Functions &amp; methods <span class="count">61</span></h3>
+<div class="entry"><pre class="signature">pub(open) trait TypeCodec {
+  fn encode(Self) -&gt; @moondb.Value
+  fn decode(@moondb.Value) -&gt; Self raise @moondb.DbError
+}</pre><div class="doc"><p>Bidirectional custom column codec translating a domain value <code class="inline">T</code> to and from <code class="inline">@moondb.Value</code> without requiring orphan trait implementations.</p></div></div>
+<h3>Functions &amp; methods <span class="count">63</span></h3>
 <div class="entry"><pre class="signature">pub fn add_column_sql(String, Column, @query.Dialect) -&gt; String</pre><div class="doc"><p>The statement that adds one column. SQLite, PostgreSQL and MySQL share the spelling, so the dialect is not consulted.</p></div></div>
 <div class="entry"><pre class="signature">pub fn[S, T, V : @moondb.ToValue] belongs_to(Model[T], String, (S) -&gt; V) -&gt; Relation[S, T]</pre><div class="doc"><p>A N:1 relationship: <code class="inline">child</code> -&gt; its single parent in <code class="inline">target</code>, matched by the parent's <code class="inline">target_key</code> column (usually its primary key) equalling the foreign key extracted from the child by <code class="inline">child_key</code>. Load it with <code class="inline">Session::load_one</code>.</p></div></div>
+<div class="entry"><pre class="signature">pub fn[T, V : TypeCodec] codec_field(String, ColumnType, (T) -&gt; V, primary_key? : Bool, autoincrement? : Bool, nullable? : Bool, unique? : Bool, default? : String, checks? : Array[String], references? : (String, String), on_delete? : String, on_update? : String) -&gt; Field[T]</pre><div class="doc"><p>Declare a model field backed by an explicit pair of <code class="inline">encode</code>/<code class="inline">decode</code> closures or any <code class="inline">@moondb.Value</code> codec helper.</p></div></div>
 <div class="entry"><pre class="signature">pub fn column(String, ColumnType, primary_key? : Bool, autoincrement? : Bool, nullable? : Bool, unique? : Bool, default? : String, checks? : Array[String], references? : (String, String), on_delete? : String, on_update? : String) -&gt; Column</pre><div class="doc"><p>Declare a <code class="inline">Column</code>. <code class="inline">primary_key</code> and <code class="inline">references</code> default off; a primary-key column is <code class="inline">NOT NULL</code> implicitly (SQLite treats INTEGER PRIMARY KEY as the rowid), and <code class="inline">nullable</code> defaults to <code class="inline">true</code> for every other column.</p></div></div>
 <div class="entry"><pre class="signature">pub fn Column::ddl(Self, inline_pk? : Bool) -&gt; String</pre><div class="doc"><p>Render this column as a single <code class="inline">CREATE TABLE</code> column definition, e.g. <code class="inline">"user_id INTEGER NOT NULL REFERENCES users(id)"</code>. A <code class="inline">PRIMARY KEY</code> column emits that keyword; a non-nullable column emits <code class="inline">NOT NULL</code>; a <code class="inline">references</code> target emits a <code class="inline">REFERENCES table(column)</code> clause. Column and table names are trusted identifiers declared in code, never bound values.</p></div></div>
 <div class="entry"><pre class="signature">pub fn Column::ddl_for(Self, @query.Dialect, inline_pk? : Bool) -&gt; String</pre><div class="doc"><p>A column definition rendered for a specific <code class="inline">Dialect</code>. An autoincrement primary key takes each engine's idiom: SQLite <code class="inline">INTEGER PRIMARY KEY AUTOINCREMENT</code>, PostgreSQL <code class="inline">SERIAL PRIMARY KEY</code> (<code class="inline">BIGSERIAL</code> for <code class="inline">BigIntType</code>), MySQL <code class="inline">INT AUTO_INCREMENT PRIMARY KEY</code> (<code class="inline">BIGINT</code> for <code class="inline">BigIntType</code>). Otherwise it is <code class="inline">sql_for</code> plus the same constraint clauses as <code class="inline">ddl</code>.</p></div></div>
@@ -218,6 +225,7 @@
 <div class="entry"><pre class="signature">pub fn create_index_sql(String, String, Array[String], unique? : Bool, if_not_exists? : Bool, dialect? : @query.Dialect) -&gt; String</pre><div class="doc"><p><code class="inline">CREATE INDEX</code>. <code class="inline">if_not_exists</code> is emitted where the dialect accepts it; MySQL has no such clause for an index, so it is dropped there rather than producing a statement the server rejects.</p></div></div>
 <div class="entry"><pre class="signature">pub fn create_table_sql(String, Array[Column], @query.Dialect, if_not_exists? : Bool) -&gt; String</pre><div class="doc"><p><code class="inline">CREATE TABLE</code> for a column list, rendered for <code class="inline">dialect</code>. A single primary key stays inline; several become one table-level <code class="inline">PRIMARY KEY (a, b)</code> constraint, since SQL allows only one inline key per table. MySQL gets the <code class="inline">ENGINE=InnoDB</code> suffix it needs to honour foreign keys.</p></div></div>
 <div class="entry"><pre class="signature">pub fn custom_column_type(sqlite~ : String, postgres~ : String, mysql~ : String) -&gt; CustomColumnType</pre><div class="doc"><p>Declare a user-defined storage type from its per-dialect SQL spelling.</p></div></div>
+<div class="entry"><pre class="signature">pub fn[V : TypeCodec] decode_value(@moondb.Value) -&gt; V raise @moondb.DbError</pre><div class="doc"><p>Decode a column value through its [<code class="inline">TypeCodec</code>] implementation.</p></div></div>
 <div class="entry"><pre class="signature">pub fn drop_column_sql(String, String) -&gt; String</pre><div class="doc"><p>The statement that drops one column.</p></div></div>
 <div class="entry"><pre class="signature">pub fn drop_index_sql(String, String?, if_exists? : Bool, dialect? : @query.Dialect) -&gt; String raise @moondb.DbError</pre><div class="doc"><p><code class="inline">DROP INDEX</code>. SQLite and PostgreSQL name an index on its own; MySQL spells it <code class="inline">DROP INDEX name ON table</code>, so there the table is part of the statement and leaving it out raises rather than emitting SQL the server would reject.</p></div></div>
 <div class="entry"><pre class="signature">pub fn drop_table_sql(String, if_exists? : Bool) -&gt; String</pre><div class="doc"><p><code class="inline">DROP TABLE</code>, with the idempotent form when <code class="inline">if_exists</code>.</p></div></div>
@@ -451,7 +459,7 @@
 <section class="section" id="session">
 <p class="eyebrow">moonbitstack/moonorm/session</p>
 <h2>session</h2>
-<h3>Types <span class="count">11</span></h3>
+<h3>Types <span class="count">12</span></h3>
 <div class="entry"><pre class="signature">pub struct AsyncRowStream[T] {
   cursor : &amp;@moondb.AsyncCursor
   model : @schema.Model[T]
@@ -487,6 +495,11 @@
   AfterCommit
   AfterRollback
 }</pre></div>
+<div class="entry"><pre class="signature">pub(open) trait Interceptor {
+  fn before_flush(Self, HookContext) -&gt; Unit raise @moondb.DbError
+  fn after_flush(Self, HookContext) -&gt; Unit raise @moondb.DbError
+  fn before_execute(Self, String, Array[@moondb.Value]) -&gt; Unit raise @moondb.DbError
+}</pre><div class="doc"><p>Reusable unit-of-work and query interceptor bridging into [<code class="inline">Session</code>] and [<code class="inline">AsyncSession</code>] execution boundaries.</p></div></div>
 <div class="entry"><pre class="signature">pub(all) enum IsolationLevel {
   ReadUncommitted
   ReadCommitted
@@ -515,10 +528,11 @@
   isolation : IsolationLevel?
   read_only : Bool
 }</pre><div class="doc"><p>Options for a transaction opened by <code class="inline">Session::begin_with</code>: an optional <code class="inline">isolation</code> level and a <code class="inline">read_only</code> flag. A plain value the session renders into the backend's transaction-characteristics statement.</p></div></div>
-<h3>Functions &amp; methods <span class="count">88</span></h3>
+<h3>Functions &amp; methods <span class="count">90</span></h3>
 <div class="entry"><pre class="signature">pub fn AsyncSavepoint::depth(Self) -&gt; Int32</pre><div class="doc"><p>This savepoint's nesting depth (1 for the outermost <code class="inline">begin_nested</code>).</p></div></div>
 <div class="entry"><pre class="signature">pub fn AsyncSavepoint::name(Self) -&gt; String</pre><div class="doc"><p>The generated SQL name of this savepoint.</p></div></div>
 <div class="entry"><pre class="signature">pub fn[T] AsyncSession::add_all(Self, @schema.Model[T], Array[T]) -&gt; Unit</pre><div class="doc"><p>Queue every record in <code class="inline">records</code> for insertion.</p></div></div>
+<div class="entry"><pre class="signature">pub fn AsyncSession::add_interceptor(Self, &amp;Interceptor) -&gt; Unit</pre><div class="doc"><p>Attach an [<code class="inline">Interceptor</code>] to this asynchronous session.</p></div></div>
 <div class="entry"><pre class="signature">pub fn[T] AsyncSession::add_record(Self, @schema.Model[T], T) -&gt; Unit</pre><div class="doc"><p>Queue <code class="inline">record</code> for insertion — the awaited [<code class="inline">Session::add_record</code>]: nothing reaches the database until <code class="inline">flush</code> or <code class="inline">commit</code>.</p></div></div>
 <div class="entry"><pre class="signature">pub fn[T] AsyncSession::delete_all(Self, @schema.Model[T], Array[T]) -&gt; Unit raise @moondb.DbError</pre><div class="doc"><p>Queue every record in <code class="inline">records</code> for deletion.</p></div></div>
 <div class="entry"><pre class="signature">pub fn[T] AsyncSession::delete_record(Self, @schema.Model[T], T) -&gt; Unit raise @moondb.DbError</pre><div class="doc"><p>Queue <code class="inline">record</code> for deletion, keyed on its primary key.</p></div></div>
@@ -549,6 +563,7 @@
 <div class="entry"><pre class="signature">pub fn Savepoint::rollback(Self) -&gt; Unit raise @moondb.DbError</pre><div class="doc"><p>Roll back and close this savepoint, discarding everything done since it opened while leaving the enclosing transaction intact. It issues <code class="inline">ROLLBACK TO SAVEPOINT</code> followed by <code class="inline">RELEASE SAVEPOINT</code>, so, the savepoint is terminal afterwards and the depth drops. Terminal and idempotent. The session is rolled back with the database: writes queued since the savepoint opened leave the queues, and the identity map returns to the records it held then. Otherwise the next flush would write rows the rollback undid, and a <code class="inline">get</code> would hand out a record whose row no longer exists.</p></div></div>
 <div class="entry"><pre class="signature">pub fn Session::add(Self, @query.Insert) -&gt; @moondb.ExecResult raise @moondb.DbError</pre><div class="doc"><p>Build and run an <code class="inline">Insert</code> **now**, returning the affected-row count and new rowid. This is the statement-level form: it goes to the driver on this call and never touches the unit of work. To queue a record instead and let <code class="inline">flush</code> order and emit it, use <code class="inline">add_record</code>.</p><p>Rendered for the session's dialect, which is what decides between <code class="inline">ON CONFLICT</code> and <code class="inline">ON DUPLICATE KEY UPDATE</code>.</p></div></div>
 <div class="entry"><pre class="signature">pub fn[T] Session::add_all(Self, @schema.Model[T], Array[T]) -&gt; Unit</pre><div class="doc"><p>Queue every record in <code class="inline">records</code> for insertion. One flush writes them in dependency order, so a parent added after its child still goes first.</p></div></div>
+<div class="entry"><pre class="signature">pub fn Session::add_interceptor(Self, &amp;Interceptor) -&gt; Unit</pre><div class="doc"><p>Attach an [<code class="inline">Interceptor</code>] to this synchronous session.</p></div></div>
 <div class="entry"><pre class="signature">pub fn[T] Session::add_record(Self, @schema.Model[T], T) -&gt; Unit</pre><div class="doc"><p>Queue <code class="inline">record</code> for insertion. Nothing reaches the database until <code class="inline">flush</code>, or until <code class="inline">commit</code> flushes on the caller's behalf; the delay is what lets the flush order parents before children and register the row in the identity map. To insert on this call instead, use <code class="inline">insert_record</code>.</p></div></div>
 <div class="entry"><pre class="signature">pub fn[T] Session::all(Self, @schema.Model[T]) -&gt; Array[T] raise @moondb.DbError</pre><div class="doc"><p>Fetch every row of a model's table, decoded into records (<code class="inline">SELECT &lt;cols&gt; FROM &lt;table&gt;</code>).</p></div></div>
 <div class="entry"><pre class="signature">pub fn Session::begin(Self) -&gt; Unit raise @moondb.DbError</pre><div class="doc"><p>Begin an explicit transaction. Delegates to the driver's transaction bracket (<code class="inline">@moondb.Driver::begin</code>) rather than emitting <code class="inline">BEGIN</code> as text, so a driver that manages transactions out-of-band (or maps them to savepoints) stays in control.</p></div></div>

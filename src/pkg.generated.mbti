@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbitstack/moonorm"
 
 import {
@@ -30,6 +30,8 @@ pub fn case_(Array[(String, String)], else_? : String) -> String
 
 pub fn cast(String, String) -> String
 
+pub fn[T, V : @schema.TypeCodec] codec_field(String, @schema.ColumnType, (T) -> V, primary_key? : Bool, autoincrement? : Bool, nullable? : Bool, unique? : Bool, default? : String, checks? : Array[String], references? : (String, String), on_delete? : String, on_update? : String) -> @schema.Field[T]
+
 pub fn column(String, @schema.ColumnType, primary_key? : Bool, autoincrement? : Bool, nullable? : Bool, unique? : Bool, default? : String, checks? : Array[String], references? : (String, String), on_delete? : String, on_update? : String) -> @schema.Column
 
 pub fn columns_of_model(@moonmodel.Model, naming? : &@schema.NamingStrategy) -> Array[@schema.Column]
@@ -39,6 +41,8 @@ pub fn create_index(String, String, Array[String], unique? : Bool, if_not_exists
 pub fn create_table(String, Array[@schema.Column], if_not_exists? : Bool) -> @migrate.Op
 
 pub fn custom_column_type(sqlite~ : String, postgres~ : String, mysql~ : String) -> @schema.CustomColumnType
+
+pub fn[V : @schema.TypeCodec] decode_value(@moondb.Value) -> V raise @moondb.DbError
 
 pub fn delete(String) -> @query.Delete
 
@@ -243,8 +247,12 @@ pub using @query {trait AsSource}
 
 pub using @moondb {trait FromValue}
 
+pub using @session {trait Interceptor}
+
 pub using @schema {trait NamingStrategy}
 
 pub using @moondb {trait ToValue}
+
+pub using @schema {trait TypeCodec}
 
 // Traits
