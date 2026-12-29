@@ -13,6 +13,8 @@ fn render(v : @moondb.Value) -> String {
     Int(n) => "Int(\{n})"
     Int64(n) => "Int64(\{n})"
     Double(d) => "Double(\{d})"
+    Float(f) => f.to_double().to_string()
+    Vector(vs) => "[" + vs.length().to_string() + "d]"
     Text(s) => "Text(\"\{s}\")"
     Blob(b) => "Blob(\{b.length()} bytes)"
     Time(s) => "Time(\"\{s}\")"
@@ -42,7 +44,7 @@ fn main {
       as_="rn",
     )
     .window("SUM(amount)", partition_by=["region"], as_="region_total")
-    .where_("amount", ">", @moondb.Int(233))
+    .where_("amount", ">", @moondb.Value::Int(233))
     .build()
   println("-- partitioned window functions")
   println(sql)

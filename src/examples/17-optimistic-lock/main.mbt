@@ -14,6 +14,8 @@ fn render(v : @moondb.Value) -> String {
     Int(n) => "Int(\{n})"
     Int64(n) => "Int64(\{n})"
     Double(d) => "Double(\{d})"
+    Float(f) => f.to_double().to_string()
+    Vector(vs) => "[" + vs.length().to_string() + "d]"
     Text(s) => "Text(\"\{s}\")"
     Blob(b) => "Blob(\{b.length()} bytes)"
     Time(s) => "Time(\"\{s}\")"
@@ -80,10 +82,10 @@ fn main {
   // Bump the version in SET, guard the expected version in WHERE.
   let stmt = fn() {
     @moonorm.update("heroes")
-    .set("power", @moondb.Int(23333))
-    .set("version", @moondb.Int(2))
-    .where_("id", "=", @moondb.Int(233))
-    .where_("version", "=", @moondb.Int(1))
+    .set("power", @moondb.Value::Int(23333))
+    .set("version", @moondb.Value::Int(2))
+    .where_("id", "=", @moondb.Value::Int(233))
+    .where_("version", "=", @moondb.Value::Int(1))
   }
   let (sql, params) = stmt().build()
   println("-- versioned update")

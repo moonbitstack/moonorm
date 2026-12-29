@@ -8,19 +8,19 @@ test "savepoint rollback: an updated record goes back to the value the database 
   let spy = SpyDriver::new([book_row(1, "It", 2)])
   let sess = Session::new(spy)
   sess.begin()
-  assert_eq(sess.get(books, @moondb.Int(1)).unwrap().title, "It")
+  assert_eq(sess.get(books, @moondb.Value::Int(1)).unwrap().title, "It")
   let sp = sess.begin_nested()
   sess.update_record(books, { id: 1, title: "Changed", author_id: 2, })
   sess.flush()
   // The flush refreshed the identity map, so a `get` here is the updated record —
   // and costs no query.
-  assert_eq(sess.get(books, @moondb.Int(1)).unwrap().title, "Changed")
+  assert_eq(sess.get(books, @moondb.Value::Int(1)).unwrap().title, "Changed")
   assert_eq(spy.queries, 1)
   sp.rollback()
   // The row is back to "It" in the database, so the copy handed out has to agree.
   // Reading it out of the map (rather than refetching) is what proves the map itself
   // was put back.
-  assert_eq(sess.get(books, @moondb.Int(1)).unwrap().title, "It")
+  assert_eq(sess.get(books, @moondb.Value::Int(1)).unwrap().title, "It")
   assert_eq(spy.queries, 1)
 }
 
@@ -36,11 +36,11 @@ test "savepoint rollback: a row inserted inside the savepoint stops being reacha
   sess.add_record(books, { id: 9, title: "Gone", author_id: 1, })
   sess.flush()
   // Reachable from the identity map the flush filled in, with no query.
-  assert_eq(sess.get(books, @moondb.Int(9)).unwrap().title, "Gone")
+  assert_eq(sess.get(books, @moondb.Value::Int(9)).unwrap().title, "Gone")
   assert_eq(spy.queries, 0)
   sp.rollback()
   // The map forgot the row, so the read goes to the database — which no longer has it.
-  assert_eq(sess.get(books, @moondb.Int(9)) is None, true)
+  assert_eq(sess.get(books, @moondb.Value::Int(9)) is None, true)
   assert_eq(spy.queries, 1)
 }
 
@@ -79,7 +79,7 @@ test "a released savepoint keeps its work, and an outer rollback still drops it"
 }
 
 ///|
-test "begin_with read_only: SQLite's query_only is cleared when the transaction ends" {
+test "begin_with read_only: @query.sqlite_spec's query_only is cleared when the transaction ends" {
   let spy = SpyDriver::new([])
   let sess = Session::new(spy)
   sess.begin_with({ isolation: None, read_only: true, })
@@ -108,7 +108,7 @@ test "begin_with: a commit clears the pragma before any after-commit listener ru
 }
 
 ///|
-test "begin_with: read_uncommitted is put back too, and Postgres needs no restore" {
+test "begin_with: read_uncommitted is put back too, and @query.postgres_spec needs no restore" {
   let spy = SpyDriver::new([])
   let sess = Session::new(spy)
   sess.begin_with({ isolation: Some(ReadUncommitted), read_only: false, })
@@ -118,7 +118,7 @@ test "begin_with: read_uncommitted is put back too, and Postgres needs no restor
   ])
   // `SET TRANSACTION` lasts exactly one transaction, so nothing is undone.
   let pg = SpyDriver::new([])
-  let pg_sess = Session::new(pg, dialect=Postgres)
+  let pg_sess = Session::new(pg, dialect=Some(@query.postgres_spec))
   pg_sess.begin_with({ isolation: None, read_only: true, })
   pg_sess.commit()
   assert_eq(pg.log, ["BEGIN", "SET TRANSACTION READ ONLY", "COMMIT"])
@@ -146,10 +146,13 @@ test "refresh: the record is re-read and the identity map follows" {
   let books = book_model()
   let spy = SpyDriver::new([book_row(1, "From the server", 2)])
   let sess = Session::new(spy)
-  let loaded = sess.get(books, @moondb.Int(1)).unwrap()
+  let loaded = sess.get(books, @moondb.Value::Int(1)).unwrap()
   assert_eq(loaded.title, "From the server")
   let fresh = sess.refresh(books, { id: 1, title: "Stale", author_id: 2, })
   assert_eq(fresh.title, "From the server")
   // The refreshed record replaced the stale one under the same key.
-  assert_eq(sess.get(books, @moondb.Int(1)).unwrap().title, "From the server")
+  assert_eq(
+    sess.get(books, @moondb.Value::Int(1)).unwrap().title,
+    "From the server",
+  )
 }

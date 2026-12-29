@@ -1,6 +1,6 @@
 ///|
-/// Schema DDL from declared columns: `Model::create_table_sql` (SQLite affinities) and
-/// `create_table_sql_for` for PostgreSQL and MySQL, covering autoincrement idioms
+/// Schema DDL from declared columns: `Model::create_table_sql` (@moonorm.sqlite_spec affinities) and
+/// `create_table_sql_for` for PostgreSQL and @moonorm.mysql_spec, covering autoincrement idioms
 /// (`AUTOINCREMENT` / `SERIAL` / `AUTO_INCREMENT`), `UNIQUE`, `DEFAULT`, column `CHECK`,
 /// foreign keys with `ON DELETE`/`ON UPDATE`, and a composite primary key rendered as a
 /// table-level constraint. Also a lone `Column::ddl`, `ColumnType::sql_for` across
@@ -31,9 +31,9 @@ let heroes : @moonorm.Model[Hero] = @moonorm.Model::new(
   r => { id: r.int(0), name: r.text(1), team_id: r.int(3), },
   h => {
     [
-      ("id", @moondb.Int(h.id)),
-      ("name", @moondb.Text(h.name)),
-      ("team_id", @moondb.Int(h.team_id)),
+      ("id", @moondb.Value::Int(h.id)),
+      ("name", @moondb.Value::Text(h.name)),
+      ("team_id", @moondb.Value::Int(h.team_id)),
     ]
   },
 )
@@ -54,14 +54,14 @@ let memberships : @moonorm.Model[Hero] = @moonorm.Model::new(
 ///|
 #coverage.skip
 fn main {
-  println("-- CREATE TABLE (SQLite affinities)")
+  println("-- CREATE TABLE (@moonorm.sqlite_spec affinities)")
   println(heroes.create_table_sql())
   println("")
   println("-- CREATE TABLE (PostgreSQL)")
-  println(heroes.create_table_sql_for(Postgres))
+  println(heroes.create_table_sql_for(@moonorm.postgres_spec))
   println("")
-  println("-- CREATE TABLE (MySQL)")
-  println(heroes.create_table_sql_for(Mysql))
+  println("-- CREATE TABLE (@moonorm.mysql_spec)")
+  println(heroes.create_table_sql_for(@moonorm.mysql_spec))
   println("")
   println("-- idempotent DDL (IF NOT EXISTS)")
   println(heroes.create_table_sql(if_not_exists=true))
@@ -88,7 +88,7 @@ fn main {
     let name = t.0
     let ty = t.1
     println(
-      "  \{name}: sqlite=\{ty.sql_for(Sqlite)} pg=\{ty.sql_for(Postgres)} mysql=\{ty.sql_for(Mysql)}",
+      "  \{name}: sqlite=\{ty.sql_for(@moonorm.sqlite_spec)} pg=\{ty.sql_for(@moonorm.postgres_spec)} mysql=\{ty.sql_for(@moonorm.mysql_spec)}",
     )
   }
 

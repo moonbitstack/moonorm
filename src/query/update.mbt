@@ -119,19 +119,16 @@ pub fn Update::returning_all(self : Update) -> Update {
 }
 
 ///|
-/// Render `(sql, params)` for the SQLite/PostgreSQL dialect. The SET values come
-/// first and the WHERE values after, in the order the placeholders appear, which is
-/// the order every driver binds in.
+/// Render `(sql, params)` for the SQLite/PostgreSQL `?`-placeholder default.
 pub fn Update::build(self : Update) -> (String, Array[Value]) {
-  self.build_for(Sqlite)
+  self.build_for(sqlite_spec)
 }
 
 ///|
-/// Render `(sql, params)` for `dialect`. Identical everywhere but `RETURNING`,
-/// which MySQL does not have and so does not get.
+/// Render `(sql, params)` for an open `@moondb.DialectSpec`.
 pub fn Update::build_for(
   self : Update,
-  dialect : Dialect,
+  spec : DialectSpec,
 ) -> (String, Array[Value]) {
   let params : Array[Value] = []
   let setparts : Array[String] = []
@@ -151,12 +148,21 @@ pub fn Update::build_for(
     }
   }
   let mut sql = "UPDATE " + self.table + " SET " + setparts.join(", ")
+  if self.returning.length() > 0 && is_sqlserver(spec) {
+    let out_cols : Array[String] = []
+    for col in self.returning {
+      out_cols.push("INSERTED." + col)
+    }
+    sql = sql + " OUTPUT " + out_cols.join(", ")
+  }
   let where_sql = self.filter.sql(params)
   if where_sql != "" {
     sql = sql + " WHERE " + where_sql
   }
-  if self.returning.length() > 0 && dialect != Mysql {
+  if self.returning.length() > 0 &&
+    spec.supports_returning &&
+    !is_sqlserver(spec) {
     sql = sql + " RETURNING " + self.returning.join(", ")
   }
-  (sql, params)
+  (rewrite_placeholders(sql, spec), params)
 }

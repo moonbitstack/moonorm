@@ -22,18 +22,18 @@ fn revision_driver(
 ///|
 pub impl @moondb.Driver for RevisionDriver with fn execute(self, sql, params) {
   if self.fail_on != "" && sql.contains(self.fail_on) {
-    raise @moondb.QueryError("refused by the test driver: " + sql)
+    raise @moondb.DbError::QueryError("refused by the test driver: " + sql)
   }
   if sql.has_prefix("INSERT INTO " + self.table) {
     self.ids.push(
       match params[0] {
-        @moondb.Text(id) => id
+        @moondb.Value::Text(id) => id
         _ => ""
       },
     )
   } else if sql.has_prefix("DELETE FROM " + self.table) {
     let gone = match params[0] {
-      @moondb.Text(id) => id
+      @moondb.Value::Text(id) => id
       _ => ""
     }
     self.ids = self.ids.filter(id => id != gone)
@@ -46,7 +46,7 @@ pub impl @moondb.Driver for RevisionDriver with fn execute(self, sql, params) {
 pub impl @moondb.Driver for RevisionDriver with fn query(self, sql, _params) {
   if sql.contains("SELECT id FROM " + self.table) {
     self.log.push((sql, self.open))
-    self.ids.map(id => { columns: ["id"], values: [@moondb.Text(id)], })
+    self.ids.map(id => { columns: ["id"], values: [@moondb.Value::Text(id)], })
   } else {
     []
   }
@@ -158,7 +158,7 @@ test "revision order refuses a duplicate id, an unknown parent, and a cycle" {
     Revision::order(duplicate) |> ignore
     false
   } catch {
-    @moondb.QueryError(message) => message.contains("duplicate")
+    @moondb.DbError::QueryError(message) => message.contains("duplicate")
     _ => false
   }
   assert_eq(dup, true)
@@ -167,7 +167,7 @@ test "revision order refuses a duplicate id, an unknown parent, and a cycle" {
     Revision::order(orphan) |> ignore
     false
   } catch {
-    @moondb.QueryError(message) => message.contains("does not exist")
+    @moondb.DbError::QueryError(message) => message.contains("does not exist")
     _ => false
   }
   assert_eq(bad_parent, true)
@@ -179,7 +179,7 @@ test "revision order refuses a duplicate id, an unknown parent, and a cycle" {
     Revision::order(cycle) |> ignore
     false
   } catch {
-    @moondb.QueryError(message) => message.contains("cycle")
+    @moondb.DbError::QueryError(message) => message.contains("cycle")
     _ => false
   }
   assert_eq(looped, true)
@@ -204,7 +204,7 @@ test "pending applies every head, and refuses 'head' when the history has two" {
     Revision::pending(forked, [], "head") |> ignore
     false
   } catch {
-    @moondb.QueryError(message) => message.contains("heads")
+    @moondb.DbError::QueryError(message) => message.contains("heads")
     _ => false
   }
   assert_eq(ambiguous, true)
@@ -328,7 +328,7 @@ test "a failing step stops the run and leaves the earlier revisions applied" {
     mig.upgrade(sess, linear_revisions()) |> ignore
     false
   } catch {
-    @moondb.QueryError(_) => true
+    @moondb.DbError::QueryError(_) => true
     _ => false
   }
   assert_eq(outcome, true)
@@ -386,7 +386,11 @@ test "the offline plan is the statements the online run executes" {
 ///|
 test "upgrade_sql renders for the dialect it is asked for" {
   let mig = Migrator::new()
-  let step = mig.upgrade_sql(linear_revisions(), [], dialect=Postgres)[0]
+  let step = mig.upgrade_sql(
+      linear_revisions(),
+      [],
+      dialect=@query.postgres_spec,
+    )[0]
   assert_eq(step.id, "0001")
   assert_eq(
     step.statements[0].sql,
@@ -394,12 +398,17 @@ test "upgrade_sql renders for the dialect it is asked for" {
   )
   assert_eq(
     step.statements[1].sql,
-    "INSERT INTO moonorm_revisions (id, name) VALUES (?, ?)",
+    "INSERT INTO moonorm_revisions (id, name, checksum) VALUES (?, ?, ?)",
   )
-  assert_eq(step.statements[1].params, [
-    @moondb.Text("0001"),
-    @moondb.Text("create heroes"),
-  ])
+  assert_eq(step.statements[1].params.length(), 3)
+  assert_eq(step.statements[1].params[0], @moondb.Value::Text("0001"))
+  assert_eq(step.statements[1].params[1], @moondb.Value::Text("create heroes"))
+  assert_eq(
+    step.statements[1].params[2],
+    @moondb.Value::Text(
+      revision_checksum(linear_revisions()[0], dialect=@query.postgres_spec),
+    ),
+  )
   assert_eq(step.statements[0].sql.contains("INTEGER"), true)
 }
 
@@ -412,7 +421,7 @@ test "an unknown target is refused before anything runs" {
     mig.upgrade(sess, linear_revisions(), target="9999") |> ignore
     false
   } catch {
-    @moondb.QueryError(message) => message.contains("unknown revision")
+    @moondb.DbError::QueryError(message) => message.contains("unknown revision")
     _ => false
   }
   assert_eq(refused, true)

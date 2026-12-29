@@ -56,7 +56,7 @@ pub fn[T] Model::discriminate(
   if !declared {
     columns.push(text_column(column))
   }
-  let forced : @moondb.Value = @moondb.Text(identity)
+  let forced : @moondb.Value = @moondb.Value::Text(identity)
   let inner = self.to_columns
   {
     table: self.table,
@@ -80,6 +80,9 @@ pub fn[T] Model::discriminate(
     joins: self.joins.copy(),
     projection: self.projection.copy(),
     parent: self.parent,
+    version_col: self.version_col,
+    soft_delete_col: self.soft_delete_col,
+    tenant_col: self.tenant_col,
     ident: Map([]),
   }
 }
@@ -151,6 +154,9 @@ pub fn[T] Model::joined(
     ],
     projection,
     parent: Some((parent_table, parent_columns, fk_column)),
+    version_col: self.version_col,
+    soft_delete_col: self.soft_delete_col,
+    tenant_col: self.tenant_col,
     ident: Map([]),
   }
 }

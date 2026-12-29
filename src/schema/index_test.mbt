@@ -16,11 +16,11 @@ test "indexes render per dialect, named after the table when not named" {
     "CREATE INDEX by_age ON heroes (age)",
   ])
   assert_eq(
-    model.create_indexes_sql_for(Postgres, if_not_exists=true)[0],
+    model.create_indexes_sql_for(@query.postgres_spec, if_not_exists=true)[0],
     "CREATE INDEX IF NOT EXISTS ix_heroes_name ON heroes (name)",
   )
   assert_eq(
-    model.create_indexes_sql_for(Mysql, if_not_exists=true)[0],
+    model.create_indexes_sql_for(@query.mysql_spec, if_not_exists=true)[0],
     "CREATE INDEX ix_heroes_name ON heroes (name)",
   )
 }

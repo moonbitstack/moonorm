@@ -20,7 +20,7 @@ test "snapshot: tables and indexes come in name order, not length order" {
   // `ab` and `account` are longer than `b` and still come first: the order is the
   // names', not the lengths'.
   assert_eq(
-    schema.snapshot(Sqlite),
+    schema.snapshot(@query.sqlite_spec),
     "table ab\n" +
     "  column id INTEGER not null pk\n" +
     "table account\n" +
@@ -53,15 +53,19 @@ test "snapshot: each dialect spells the types it stores" {
   ])
   // The snapshot is what autogenerate compares, so a type has to be written the way
   // the engine under it writes it.
-  let sqlite = schema.snapshot(Sqlite)
+  let sqlite = schema.snapshot(@query.sqlite_spec)
   assert_true(sqlite.contains("column id INTEGER not null pk auto"))
   assert_true(sqlite.contains("column email TEXT not null"))
   assert_true(sqlite.contains("index uq_account_email unique (email)"))
   assert_true(sqlite.contains("column score REAL not null"))
   assert_true(
-    schema.snapshot(Postgres).contains("column id BIGINT not null pk auto"),
+    schema
+    .snapshot(@query.postgres_spec)
+    .contains("column id BIGINT not null pk auto"),
   )
   assert_true(
-    schema.snapshot(Mysql).contains("column id BIGINT not null pk auto"),
+    schema
+    .snapshot(@query.mysql_spec)
+    .contains("column id BIGINT not null pk auto"),
   )
 }

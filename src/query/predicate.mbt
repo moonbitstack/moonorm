@@ -19,12 +19,9 @@ pub(all) enum Predicate {
 pub fn Predicate::regexp(
   col : String,
   pattern : String,
-  dialect~ : Dialect = Sqlite,
+  dialect~ : DialectSpec = sqlite_spec,
 ) -> Predicate {
-  let op = match dialect {
-    Postgres => "~"
-    _ => "REGEXP"
-  }
+  let op = if is_postgres(dialect) { "~" } else { "REGEXP" }
   Cmp(column=col, op~, val=Text(pattern))
 }
 
@@ -32,7 +29,7 @@ pub fn Predicate::regexp(
 /// Evaluate a regular expression `pattern` against `text` using `@moonregex`
 /// (usable as a SQLite `REGEXP` user-defined function or in-memory filter).
 pub fn regexp_matches(pattern : String, text : String) -> Bool raise {
-  @moonregex.finditer(pattern[:], text).length() > 0
+  @moonregex.finditer(pattern[:], text).count() > 0
 }
 
 ///|

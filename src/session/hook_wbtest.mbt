@@ -91,7 +91,7 @@ impl @moondb.Driver for FailingBeginDriver with fn query(_self, _sql, _params) {
 ///|
 impl @moondb.Driver for FailingBeginDriver with fn begin(self) {
   self.log.push("BEGIN")
-  raise @moondb.QueryError("begin failed")
+  raise @moondb.DbError::QueryError("begin failed")
 }
 
 ///|

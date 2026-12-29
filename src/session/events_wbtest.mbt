@@ -73,7 +73,7 @@ test "before_insert rewrites the row the flush writes" {
   sess.on(
     BeforeInsert,
     // A creation stamp, the usual reason to hook an insert.
-    ctx => ctx.set_column("created_by", @moondb.Text("hook")),
+    ctx => ctx.set_column("created_by", @moondb.Value::Text("hook")),
   )
   sess.add_record(model, sample_book(1))
   sess.flush()
@@ -83,10 +83,10 @@ test "before_insert rewrites the row the flush writes" {
     "INSERT INTO books (id, title, author_id, created_by) VALUES (?, ?, ?, ?)",
   )
   assert_eq(drv.writes[0].1, [
-    @moondb.Int(1),
-    @moondb.Text("Tide"),
-    @moondb.Int(7),
-    @moondb.Text("hook"),
+    @moondb.Value::Int(1),
+    @moondb.Value::Text("Tide"),
+    @moondb.Value::Int(7),
+    @moondb.Value::Text("hook"),
   ])
 }
 
@@ -96,11 +96,11 @@ test "before_insert can replace a value the row already carries" {
   let sess = Session::new(drv)
   let model = book_model()
   sess.on(BeforeInsert, ctx => {
-    ctx.set_column("title", @moondb.Text("Normalised"))
+    ctx.set_column("title", @moondb.Value::Text("Normalised"))
   })
   sess.add_record(model, sample_book(2))
   sess.flush()
-  assert_eq(drv.writes[0].1[1], @moondb.Text("Normalised"))
+  assert_eq(drv.writes[0].1[1], @moondb.Value::Text("Normalised"))
 }
 
 ///|
@@ -163,7 +163,7 @@ test "update and delete hooks carry the row and its key" {
     "UPDATE books SET title = ?, author_id = ? WHERE id = ?",
   )
   assert_eq(drv.writes[1].0, "DELETE FROM books WHERE id = ?")
-  assert_eq(drv.writes[1].1, [@moondb.Int(6)])
+  assert_eq(drv.writes[1].1, [@moondb.Value::Int(6)])
 }
 
 ///|
@@ -194,13 +194,15 @@ test "a listener that raises aborts the flush before anything is written" {
   let drv = hook_driver()
   let sess = Session::new(drv)
   let model = book_model()
-  sess.on(BeforeInsert, _ctx => raise @moondb.QueryError("no books today"))
+  sess.on(BeforeInsert, _ctx => {
+    raise @moondb.DbError::QueryError("no books today")
+  })
   sess.add_record(model, sample_book(8))
   let refused = try {
     sess.flush()
     false
   } catch {
-    @moondb.QueryError(message) => message == "no books today"
+    @moondb.DbError::QueryError(message) => message == "no books today"
     _ => false
   }
   assert_eq(refused, true)
@@ -247,10 +249,10 @@ test "insert_record fires the insert hooks too" {
   let fired : Array[String] = []
   sess.on(BeforeInsert, ctx => {
     fired.push("before")
-    ctx.set_column("title", @moondb.Text("Stamped"))
+    ctx.set_column("title", @moondb.Value::Text("Stamped"))
   })
   sess.on(AfterInsert, _ctx => fired.push("after"))
   sess.insert_record(book_model(), sample_book(12)) |> ignore
   assert_eq(fired, ["before", "after"])
-  assert_eq(drv.writes[0].1[1], @moondb.Text("Stamped"))
+  assert_eq(drv.writes[0].1[1], @moondb.Value::Text("Stamped"))
 }

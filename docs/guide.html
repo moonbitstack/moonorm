@@ -187,21 +187,21 @@ fn account() -&gt; @moonorm.Model[Account] {
     a =&gt; {
       let out : Array[(String, @moondb.Value)] = []
       if a.id is Some(v) {
-        out.push(("id", @moondb.Int64(v)))
+        out.push(("id", @moondb.Value::Int64(v)))
       }
-      out.push(("email", @moondb.Text(a.email)))
-      out.push(("balance", @moondb.Double(a.balance)))
+      out.push(("email", @moondb.Value::Text(a.email)))
+      out.push(("balance", @moondb.Value::Double(a.balance)))
       out.push(
         (
           "team_id",
           match a.team_id {
-            Some(v) =&gt; @moondb.Int64(v)
-            None =&gt; @moondb.Null
+            Some(v) =&gt; @moondb.Value::Int64(v)
+            None =&gt; @moondb.Value::Null
           },
         ),
       )
-      out.push(("status", @moondb.Text(a.status)))
-      out.push(("level", @moondb.Int(a.level)))
+      out.push(("status", @moondb.Value::Text(a.status)))
+      out.push(("level", @moondb.Value::Int(a.level)))
       out
     },
   )
@@ -214,11 +214,11 @@ fn account() -&gt; @moonorm.Model[Account] {
         <h2 id="ddl">3 · Generate DDL</h2>
         <p>One model, three dialects. Each of these is a single statement, printed verbatim:</p>
         <pre><code><!-- guide:ddl-code -->pub fn[T] ddl(model : @moonorm.Model[T]) -&gt; String {
-  model.create_table_sql_for(Sqlite) +
+  model.create_table_sql_for(@moonorm.sqlite_spec) +
   "\n" +
-  model.create_table_sql_for(Postgres) +
+  model.create_table_sql_for(@moonorm.postgres_spec) +
   "\n" +
-  model.create_table_sql_for(Mysql)
+  model.create_table_sql_for(@moonorm.mysql_spec)
 }<!-- /guide:ddl-code --></code></pre>
         <p>Against the model above, the three dialects render:</p>
         <pre><code><!-- guide:ddl-out -->CREATE TABLE accounts (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL UNIQUE, balance REAL NOT NULL, team_id INTEGER REFERENCES teams(id) ON DELETE SET NULL, status TEXT NOT NULL DEFAULT 'active', level INTEGER NOT NULL CHECK (level &gt;= 0))
@@ -231,7 +231,7 @@ CREATE TABLE accounts (id BIGINT AUTO_INCREMENT PRIMARY KEY, email TEXT NOT NULL
         <pre><code><!-- guide:query-code -->pub fn[T] query(model : @moonorm.Model[T]) -&gt; String {
   let (sql, params) = model
     .select()
-    .where_("email", "=", @moondb.Text("ada@x.io"))
+    .where_("email", "=", @moondb.Value::Text("ada@x.io"))
     .order_by("level", Asc)
     .limit(10)
     .build()
@@ -243,10 +243,10 @@ params: [Text("ada@x.io")]<!-- /guide:query-out --></code></pre>
 
         <h2 id="insert">5 · Insert a row</h2>
         <pre><code><!-- guide:insert-code -->pub fn[T] insert(model : @moonorm.Model[T], row : T) -&gt; String {
-  let (sql, params) = model.insert_of(row).build_for(Postgres)
+  let (sql, params) = model.insert_of(row).build_for(@moonorm.postgres_spec)
   sql + "\n" + params_text(params)
 }<!-- /guide:insert-code --></code></pre>
-        <pre><code><!-- guide:insert-out -->INSERT INTO accounts (email, balance, team_id, status, level) VALUES (?, ?, ?, ?, ?)
+        <pre><code><!-- guide:insert-out -->INSERT INTO accounts (email, balance, team_id, status, level) VALUES ($1, $2, $3, $4, $5)
 params: [Text("ada@x.io"), Double(0), Int64(2), Text("active"), Int(1)]<!-- /guide:insert-out --></code></pre>
         <p>While the key is <code class="inline">None</code> it is left out of the INSERT, so the database assigns it; the same call writes it once it is set.</p>
 
@@ -265,21 +265,25 @@ params: [Text("ada@x.io"), Double(0), Int64(2), Text("active"), Int(1)]<!-- /gui
     @moonorm.column("id", BigIntType, primary_key=true),
     @moonorm.column("email", TextType, nullable=false),
   ]
-  let diffs = @moonorm.diff_schema(declared, reflected, dialect=Postgres)
+  let diffs = @moonorm.diff_schema(
+    declared,
+    reflected,
+    dialect=@moonorm.postgres_spec,
+  )
   let lines : Array[String] = []
   for d in diffs {
     match d {
       Added(name~, col_type~) =&gt;
-        lines.push("+ " + name + " " + col_type.sql_for(Postgres))
+        lines.push("+ " + name + " " + col_type.sql_for(@moonorm.postgres_spec))
       Removed(name) =&gt; lines.push("- " + name)
       TypeChanged(name~, from~, to~) =&gt;
         lines.push(
           "~ " +
           name +
           " " +
-          from.sql_for(Postgres) +
+          from.sql_for(@moonorm.postgres_spec) +
           " -&gt; " +
-          to.sql_for(Postgres),
+          to.sql_for(@moonorm.postgres_spec),
         )
     }
   }
@@ -337,7 +341,7 @@ params: [Text("ada@x.io"), Double(0), Int64(2), Text("active"), Int(1)]<!-- /gui
     revisions,
     [],
     target="head",
-    dialect=@query.Postgres,
+    dialect=@query.postgres_spec,
   )
   for step in plan {
     for statement in step.statements {
@@ -346,15 +350,15 @@ params: [Text("ada@x.io"), Double(0), Int64(2), Text("active"), Int(1)]<!-- /gui
   }
   "0002"<!-- /guide:revision-code --></code></pre>
         <pre><code><!-- guide:revision-out -->CREATE TABLE accounts (id INTEGER PRIMARY KEY, email VARCHAR(255) NOT NULL)
-INSERT INTO moonorm_revisions (id, name) VALUES (?, ?)
+INSERT INTO moonorm_revisions (id, name, checksum) VALUES (?, ?, ?)
 ALTER TABLE accounts ADD COLUMN updated_by TEXT
-INSERT INTO moonorm_revisions (id, name) VALUES (?, ?)<!-- /guide:revision-out --></code></pre>
+INSERT INTO moonorm_revisions (id, name, checksum) VALUES (?, ?, ?)<!-- /guide:revision-out --></code></pre>
 
         <h2 id="hooks">7 · Hook the write path</h2>
         <p>A session fires before and after each insert, update and delete, around the flush, and around the transaction. The row being written is passed to a <code class="inline">Before*</code> hook and is mutable: what the hook leaves behind is what the statement carries.</p>
         <pre><code><!-- guide:hooks-code -->  sess.on(@session.BeforeInsert, ctx =&gt; {
     // A creation stamp: the row is mutable here, and what is left behind is written.
-    ctx.set_column("updated_by", @moondb.Text("import"))
+    ctx.set_column("updated_by", @moondb.Value::Text("import"))
   })
   sess.on(@session.AfterInsert, ctx =&gt; println(ctx.sql))<!-- /guide:hooks-code --></code></pre>
         <pre><code><!-- guide:hooks-out -->INSERT INTO accounts (id, email, updated_by) VALUES (?, ?, ?)<!-- /guide:hooks-out --></code></pre>
@@ -362,7 +366,7 @@ INSERT INTO moonorm_revisions (id, name) VALUES (?, ?)<!-- /guide:revision-out -
         <h2 id="hybrid">8 · Compute an attribute</h2>
         <p>A hybrid is one definition read two ways: as SQL inside a predicate or an <code class="inline">ORDER BY</code>, and as a value computed off a record. <code class="inline">{t}</code> is the table qualifier, filled in from the query's own table.</p>
         <pre><code><!-- guide:hybrid-code -->  let statement = @moonorm.select("people")
-    .where_hybrid(full_name(), "=", @moondb.Text("Ada Lovelace"))
+    .where_hybrid(full_name(), "=", @moondb.Value::Text("Ada Lovelace"))
     .build()
   // The same definition, read off a record instead of by the database.
   let person : Person = { first: "Ada", last: "Lovelace", }

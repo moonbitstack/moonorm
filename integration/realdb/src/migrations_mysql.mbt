@@ -61,11 +61,11 @@ async test "revision migrations round-trip on a real MySQL server" {
     revisions,
     [],
     target="heads",
-    dialect=@query.Mysql,
+    dialect=@query.mysql_spec,
   )
   assert_eq(up.length(), 4)
   run_mysql_steps(conn, up)
-  let after_upgrade = mysql_schema(conn).snapshot(@query.Mysql)
+  let after_upgrade = mysql_schema(conn).snapshot(@query.mysql_spec)
   assert_eq(after_upgrade.contains("table heroes"), true)
   assert_eq(after_upgrade.contains("column strength INT"), true)
   assert_eq(after_upgrade.contains("index ix_teams_name (name)"), true)
@@ -77,13 +77,13 @@ async test "revision migrations round-trip on a real MySQL server" {
     revisions,
     applied,
     target="base",
-    dialect=@query.Mysql,
+    dialect=@query.mysql_spec,
   )
   assert_eq(down.length(), 4)
   run_mysql_steps(conn, down)
-  let at_base = mysql_schema(conn).snapshot(@query.Mysql)
+  let at_base = mysql_schema(conn).snapshot(@query.mysql_spec)
   assert_eq(at_base.contains("table heroes"), false)
   run_mysql_steps(conn, up)
-  let after_second = mysql_schema(conn).snapshot(@query.Mysql)
+  let after_second = mysql_schema(conn).snapshot(@query.mysql_spec)
   assert_eq(after_second, after_upgrade)
 }

@@ -22,7 +22,8 @@ fn main {
 
     // Acquire, use, release — the connection returns to the idle set for reuse.
     let c1 = pool.acquire()
-    c1.execute("INSERT INTO t (n) VALUES (?)", [@moondb.Int(233)]) |> ignore
+    c1.execute("INSERT INTO t (n) VALUES (?)", [@moondb.Value::Int(233)])
+    |> ignore
     println(
       "after acquire: open=\{pool.open_count()} idle=\{pool.idle_count()}",
     )
@@ -47,7 +48,8 @@ fn main {
 
     // Session::with_pool: a unit of work on a Session over a borrowed connection.
     let stored = @moonorm.Session::with_pool(pool, sess => {
-      sess.add(@moonorm.insert("t").set("n", @moondb.Int(23333))) |> ignore
+      sess.add(@moonorm.insert("t").set("n", @moondb.Value::Int(23333)))
+      |> ignore
       sess.query("SELECT * FROM t", []).length()
     })
     println("with_pool unit-of-work saw \{stored} rows")

@@ -79,12 +79,12 @@ test "update: NOT IN (subquery)" {
 }
 
 ///|
-test "update RETURNING: sqlite/pg emit it, MySQL drops it" {
+test "update RETURNING: sqlite_spec/pg emit it, mysql_spec drops it" {
   let stmt = update("t").set("a", Int(1)).where_("id", "=", Int(2))
   let (sql, params) = stmt.returning("id").returning("a").build()
   assert_eq(sql, "UPDATE t SET a = ? WHERE id = ? RETURNING id, a")
   assert_eq(params.length(), 2)
-  let (my, _) = stmt.returning("id").build_for(Mysql)
+  let (my, _) = stmt.returning("id").build_for(mysql_spec)
   assert_eq(my, "UPDATE t SET a = ? WHERE id = ?")
   let (star, _) = stmt.returning_all().build()
   assert_eq(star, "UPDATE t SET a = ? WHERE id = ? RETURNING *")

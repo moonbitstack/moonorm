@@ -23,9 +23,9 @@ let heroes : @moonorm.Model[Hero] = @moonorm.Model::new(
   r => { id: r.int(0), name: r.text(1), power: r.int(2), },
   h => {
     [
-      ("id", @moondb.Int(h.id)),
-      ("name", @moondb.Text(h.name)),
-      ("power", @moondb.Int(h.power)),
+      ("id", @moondb.Value::Int(h.id)),
+      ("name", @moondb.Value::Text(h.name)),
+      ("power", @moondb.Value::Int(h.power)),
     ]
   },
 )
@@ -38,6 +38,8 @@ fn render(v : @moondb.Value) -> String {
     Int(n) => "Int(\{n})"
     Int64(n) => "Int64(\{n})"
     Double(d) => "Double(\{d})"
+    Float(f) => f.to_double().to_string()
+    Vector(vs) => "[" + vs.length().to_string() + "d]"
     Text(s) => "Text(\"\{s}\")"
     Blob(b) => "Blob(\{b.length()} bytes)"
     Time(s) => "Time(\"\{s}\")"
@@ -74,7 +76,7 @@ fn main {
   // Model::select projects every declared column, refinable like any Select.
   let (ssql, sparams) = heroes
     .select()
-    .where_("power", ">", @moondb.Int(100))
+    .where_("power", ">", @moondb.Value::Int(100))
     .build()
   println("")
   println("-- Model::select refined")

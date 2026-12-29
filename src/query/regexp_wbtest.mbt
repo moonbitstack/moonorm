@@ -4,13 +4,13 @@
 ///|
 test "Select::where_regexp renders dialect-specific regex operator" {
   let (pg_sql, pg_params) = select("users")
-    .where_regexp("email", "^ada@", dialect=Postgres)
+    .where_regexp("email", "^ada@", dialect=postgres_spec)
     .build()
   assert_true(pg_sql.contains("email ~ ?"))
   assert_eq(pg_params, [@moondb.Value::Text("^ada@")])
 
   let (sq_sql, sq_params) = select("users")
-    .where_regexp("email", "^ada@", dialect=Sqlite)
+    .where_regexp("email", "^ada@", dialect=sqlite_spec)
     .build()
   assert_true(sq_sql.contains("email REGEXP ?"))
   assert_eq(sq_params, [@moondb.Value::Text("^ada@")])

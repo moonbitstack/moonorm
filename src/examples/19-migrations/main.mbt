@@ -6,7 +6,7 @@
 /// `applied_versions` report state. Everything travels through the `@moondb.Driver` seam,
 /// so the same Migrator runs on any backend. The driver here is a small double modelling
 /// the `schema_migrations` bookkeeping table, so the whole example stays backend-free
-/// and compiles on every target; against real SQLite/Postgres the Migrator is identical.
+/// and compiles on every target; against real @moonorm.sqlite_spec/@moonorm.postgres_spec the Migrator is identical.
 ///
 ///     moon run examples/19-migrations
 ///
@@ -43,7 +43,7 @@ impl @moondb.Driver for SchemaLog with fn execute(
   params : Array[@moondb.Value],
 ) -> @moondb.ExecResult raise @moondb.DbError {
   if self.closed {
-    raise @moondb.Closed
+    raise @moondb.DbError::Closed
   }
   if sql.has_prefix("INSERT INTO schema_migrations") {
     self.applied.push((version_of(params[0]), text_of(params[1])))
@@ -66,11 +66,11 @@ impl @moondb.Driver for SchemaLog with fn query(
   params : Array[@moondb.Value],
 ) -> Array[@moondb.Row] raise @moondb.DbError {
   if self.closed {
-    raise @moondb.Closed
+    raise @moondb.DbError::Closed
   }
   let out : Array[@moondb.Row] = []
   let row = fn(version : Int32) -> @moondb.Row {
-    { columns: ["version"], values: [@moondb.Int(version)], }
+    { columns: ["version"], values: [@moondb.Value::Int(version)], }
   }
   if sql.has_prefix("SELECT version FROM schema_migrations WHERE version") {
     let target = version_of(params[0])

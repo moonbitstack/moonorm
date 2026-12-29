@@ -81,38 +81,34 @@ pub fn Delete::returning_all(self : Delete) -> Delete {
 }
 
 ///|
-/// Render `(sql, params)` for the SQLite/PostgreSQL dialect.
+/// Render `(sql, params)` for the SQLite/PostgreSQL `?`-placeholder default.
 pub fn Delete::build(self : Delete) -> (String, Array[Value]) {
-  self.build_for(Sqlite)
+  self.build_for(sqlite_spec)
 }
 
 ///|
-/// Render `(sql, params)` for `dialect`. Identical everywhere but `RETURNING`,
-/// which MySQL does not have and so does not get.
+/// Render `(sql, params)` for an open `@moondb.DialectSpec`.
 pub fn Delete::build_for(
   self : Delete,
-  dialect : Dialect,
+  spec : DialectSpec,
 ) -> (String, Array[Value]) {
   let params : Array[Value] = []
   let mut sql = "DELETE FROM " + self.table
+  if self.returning.length() > 0 && is_sqlserver(spec) {
+    let out_cols : Array[String] = []
+    for col in self.returning {
+      out_cols.push("DELETED." + col)
+    }
+    sql = sql + " OUTPUT " + out_cols.join(", ")
+  }
   let where_sql = self.filter.sql(params)
   if where_sql != "" {
     sql = sql + " WHERE " + where_sql
   }
-  if self.returning.length() > 0 && dialect != Mysql {
+  if self.returning.length() > 0 &&
+    spec.supports_returning &&
+    !is_sqlserver(spec) {
     sql = sql + " RETURNING " + self.returning.join(", ")
   }
-  (sql, params)
+  (rewrite_placeholders(sql, spec), params)
 }
-
-///|
-pub extend LockMode with Debug::{to_repr}
-
-///|
-pub extend LockMode with Eq::{not_equal, equal}
-
-///|
-pub extend LockClause with Debug::{to_repr}
-
-///|
-pub extend LockClause with Eq::{not_equal, equal}

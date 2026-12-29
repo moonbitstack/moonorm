@@ -43,31 +43,31 @@ let hand_heroes : @moonorm.Model[Hero] = @moonorm.Model::new(
   h => {
     let out : Array[(String, @moonorm.Value)] = []
     if h.id is Some(id) {
-      out.push(("id", @moondb.Int64(id)))
+      out.push(("id", @moondb.Value::Int64(id)))
     }
     let Email(email) = h.email
-    out.push(("name", @moondb.Text(h.name)))
-    out.push(("secret_name", @moondb.Text(h.secret)))
+    out.push(("name", @moondb.Value::Text(h.name)))
+    out.push(("secret_name", @moondb.Value::Text(h.secret)))
     out.push(
       (
         "age",
         match h.age {
-          Some(a) => @moondb.Int(a)
-          None => @moondb.Null
+          Some(a) => @moondb.Value::Int(a)
+          None => @moondb.Value::Null
         },
       ),
     )
-    out.push(("power", @moondb.Double(h.power)))
+    out.push(("power", @moondb.Value::Double(h.power)))
     out.push(
       (
         "team_id",
         match h.team_id {
-          Some(t) => @moondb.Int64(t)
-          None => @moondb.Null
+          Some(t) => @moondb.Value::Int64(t)
+          None => @moondb.Value::Null
         },
       ),
     )
-    out.push(("email", @moondb.Text(email)))
+    out.push(("email", @moondb.Value::Text(email)))
     out
   },
   indexes=[@moonorm.index(["power"]), @moonorm.index(["name", "age"])],

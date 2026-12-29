@@ -69,6 +69,7 @@ fn column_type_of_model_field(f : @moonmodel.Field) -> ColumnType {
     Some("time") => return TimeType
     Some("date-time") => return DateTimeType
     Some("decimal") => return NumericType
+    Some("jsonb") => return JsonbType
     _ => ()
   }
   match f.kind {

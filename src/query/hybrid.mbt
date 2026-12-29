@@ -137,7 +137,7 @@ fn[T] Select::hybrid_sql(
         match self.qualifier() {
           Some(name) => h.over(name)
           None =>
-            raise @moondb.QueryError(
+            raise @moondb.DbError::QueryError(
               "the hybrid " +
               h.name() +
               " uses {t} and this query reads from a derived table: name a table",

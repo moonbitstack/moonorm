@@ -29,7 +29,7 @@ test "delete: predicate tree, subquery, RETURNING" {
   let (my, _) = delete("t")
     .where_("id", "=", Int(1))
     .returning("id")
-    .build_for(Mysql)
+    .build_for(mysql_spec)
   assert_eq(my, "DELETE FROM t WHERE id = ?")
 }
 

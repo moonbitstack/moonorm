@@ -23,9 +23,9 @@ let categories : @moonorm.Model[Category] = @moonorm.Model::new(
   r => { id: r.int(0), name: r.text(1), parent: r.int(2), },
   c => {
     [
-      ("id", @moondb.Int(c.id)),
-      ("name", @moondb.Text(c.name)),
-      ("parent_id", @moondb.Int(c.parent)),
+      ("id", @moondb.Value::Int(c.id)),
+      ("name", @moondb.Value::Text(c.name)),
+      ("parent_id", @moondb.Value::Int(c.parent)),
     ]
   },
 )
@@ -38,6 +38,8 @@ fn render(v : @moondb.Value) -> String {
     Int(n) => "Int(\{n})"
     Int64(n) => "Int64(\{n})"
     Double(d) => "Double(\{d})"
+    Float(f) => f.to_double().to_string()
+    Vector(vs) => "[" + vs.length().to_string() + "d]"
     Text(s) => "Text(\"\{s}\")"
     Blob(b) => "Blob(\{b.length()} bytes)"
     Time(s) => "Time(\"\{s}\")"
@@ -65,7 +67,7 @@ fn params_str(vals : Array[@moondb.Value]) -> String {
 fn main {
   let (sql, params) = categories
     .select()
-    .where_("parent_id", ">", @moondb.Int(0))
+    .where_("parent_id", ">", @moondb.Value::Int(0))
     .order_by("name", Asc)
     .limit(233)
     .build()
@@ -76,7 +78,7 @@ fn main {
     .column("id")
     .column("name")
     .column("parent_id")
-    .where_("id", "=", @moondb.Int(1))
+    .where_("id", "=", @moondb.Value::Int(1))
   let step = @moonorm.select("categories c")
     .raw("c.id")
     .raw("c.name")

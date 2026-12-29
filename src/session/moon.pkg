@@ -6,6 +6,8 @@ import {
   "moonbitstack/moondb",
   "moonbitstack/moondb/pool",
   "moonbitstack/moondb/apool",
+  "moonbitstack/moonsync",
+  "moonbitlang/core/string",
 }
 
 import {

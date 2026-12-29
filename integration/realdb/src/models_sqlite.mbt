@@ -30,13 +30,15 @@ fn person_model() -> @schema.Model[Person] {
 ///|
 fn full_name() -> @query.Hybrid[Person] {
   @query.hybrid("full_name", "{t}.first || ' ' || {t}.last", p => {
-    @moondb.Text(p.first + " " + p.last)
+    @moondb.Value::Text(p.first + " " + p.last)
   })
 }
 
 ///|
 fn is_adult() -> @query.Hybrid[Person] {
-  @query.hybrid("is_adult", "{t}.age >= 18", p => @moondb.Bool(p.age >= 18))
+  @query.hybrid("is_adult", "{t}.age >= 18", p => {
+    @moondb.Value::Bool(p.age >= 18)
+  })
 }
 
 ///|
@@ -61,19 +63,21 @@ test "a hybrid's SQL reading selects the rows its value reading names" {
     // The same predicate, evaluated by SQLite and by the hybrid's own reader.
     let by_sql = sess.fetch_as(
       model,
-      model.select().where_hybrid(name, "=", @moondb.Text("Ada Lovelace")),
+      model
+      .select()
+      .where_hybrid(name, "=", @moondb.Value::Text("Ada Lovelace")),
     )
     let by_value = people.filter(p => {
-      name.value(p) == @moondb.Text("Ada Lovelace")
+      name.value(p) == @moondb.Value::Text("Ada Lovelace")
     })
     assert_eq(by_sql.length(), by_value.length())
     assert_eq(by_sql[0].id, by_value[0].id)
     let adults_by_sql = sess.fetch_as(
       model,
-      model.select().where_hybrid(adult, "=", @moondb.Bool(true)),
+      model.select().where_hybrid(adult, "=", @moondb.Value::Bool(true)),
     )
     let adults_by_value = people.filter(p => {
-      adult.value(p) == @moondb.Bool(true)
+      adult.value(p) == @moondb.Value::Bool(true)
     })
     assert_eq(adults_by_sql.length(), adults_by_value.length())
     // Ordering by the computed expression, which has no column of its own.
@@ -177,7 +181,10 @@ test "single-table inheritance reads back what each subclass wrote" {
       @schema.column("engineer_name", @schema.TextType),
       @schema.column("manager_name", @schema.TextType),
     ]
-    sess.execute(@schema.create_table_sql("employee", shared, @query.Sqlite), [])
+    sess.execute(
+      @schema.create_table_sql("employee", shared, @query.sqlite_spec),
+      [],
+    )
     |> ignore
     let ada : Engineer = { id: 1, name: "Ada", engineer_name: "ada", }
     let grace : Manager = { id: 2, name: "Grace", manager_name: "grace", }
@@ -243,7 +250,7 @@ test "joined-table inheritance writes two rows and reads them back as one record
           @schema.column("id", @schema.IntType, primary_key=true),
           @schema.column("name", @schema.TextType, nullable=false),
         ],
-        @query.Sqlite,
+        @query.sqlite_spec,
       ),
       [],
     )
@@ -260,7 +267,7 @@ test "joined-table inheritance writes two rows and reads them back as one record
           ),
           @schema.column("engineer_name", @schema.TextType, nullable=false),
         ],
-        @query.Sqlite,
+        @query.sqlite_spec,
       ),
       [],
     )

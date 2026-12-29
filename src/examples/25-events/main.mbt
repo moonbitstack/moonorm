@@ -39,7 +39,7 @@ fn main {
     // Two hooks on the insert: one stamps the row, one reports what was sent.
     sess.on(@session.BeforeInsert, ctx => {
       println("before_insert on " + ctx.table)
-      ctx.set_column("updated_by", @moondb.Text("event-hook"))
+      ctx.set_column("updated_by", @moondb.Value::Text("event-hook"))
     })
     sess.on(@session.AfterInsert, ctx => {
       println("after_insert: " + ctx.sql)
@@ -56,14 +56,14 @@ fn main {
     println("updated_by as written: " + rows[0].text(2))
     // A hook that refuses stops the flush before the statement is sent.
     sess.on(@session.BeforeUpdate, _ctx => {
-      raise @moondb.QueryError("updates are closed")
+      raise @moondb.DbError::QueryError("updates are closed")
     })
     sess.update_record(model, { id: 1, title: "Changed", updated_by: "x", })
     let refused = try {
       sess.flush()
       "not refused"
     } catch {
-      @moondb.QueryError(message) => message
+      @moondb.DbError::QueryError(message) => message
       _ => "refused with another error"
     }
     println("refused: " + refused)

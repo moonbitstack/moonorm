@@ -35,8 +35,8 @@ pub fn reference_affinity(declared : String) -> String {
 /// column those are one value, and the quote is not something a query can tell apart.
 pub fn reference_default(v : @moondb.Value, kind : String) -> String {
   let text = match v {
-    @moondb.Null => return "-"
-    @moondb.Text(s) => s
+    @moondb.Value::Null => return "-"
+    @moondb.Value::Text(s) => s
     other => other.to_string()
   }
   if (kind == "integer" || kind == "real" || kind == "numeric") &&
@@ -53,7 +53,7 @@ pub fn reference_default(v : @moondb.Value, kind : String) -> String {
 /// a dash.
 pub fn reference_action(v : @moondb.Value) -> String {
   let text = match v {
-    @moondb.Text(s) => s.to_lower()
+    @moondb.Value::Text(s) => s.to_lower()
     _ => return "-"
   }
   if text == "" {
@@ -128,7 +128,7 @@ pub fn reference_snapshot(
       let columns : Array[String] = []
       for info in sess.query("PRAGMA index_info(" + name + ")", []) {
         match info.get(2) {
-          @moondb.Text(column) => columns.push(column)
+          @moondb.Value::Text(column) => columns.push(column)
           _ => ()
         }
       }
@@ -145,7 +145,7 @@ pub fn reference_snapshot(
     }
     for fk in sess.query("PRAGMA foreign_key_list(" + table + ")", []) {
       let target = match fk.get(4) {
-        @moondb.Text(t) => t
+        @moondb.Value::Text(t) => t
         _ => "id"
       }
       lines.push(

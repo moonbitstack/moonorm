@@ -16,7 +16,9 @@ fn mtag_model() -> Model[MTag] {
     "tag",
     [column("id", IntType, primary_key=true), column("name", TextType)],
     r => { id: r.int(0), name: r.text(1), },
-    t => [("id", @moondb.Int(t.id)), ("name", @moondb.Text(t.name))],
+    t => {
+      [("id", @moondb.Value::Int(t.id)), ("name", @moondb.Value::Text(t.name))]
+    },
   )
 }
 

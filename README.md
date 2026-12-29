@@ -95,8 +95,8 @@ pub fn quickstart() -> Unit {
   let (sql, params) = @moonorm.select("users")
     .column("id")
     .column("name")
-    .eq("age", @moondb.Int(18))
-    .where_("name", "LIKE", @moondb.Text("bob%"))
+    .eq("age", @moondb.Value::Int(18))
+    .where_("name", "LIKE", @moondb.Value::Text("bob%"))
     .order_by("name", Asc)
     .limit(10)
     .build()
@@ -112,9 +112,9 @@ pub fn joins() -> Unit {
     .raw("users.name")
     .count()
     .join("users", "users.id = orders.user_id")
-    .eq("orders.status", @moondb.Text("paid"))
+    .eq("orders.status", @moondb.Value::Text("paid"))
     .group_by("users.name")
-    .having("COUNT(*)", ">", @moondb.Int(3))
+    .having("COUNT(*)", ">", @moondb.Value::Int(3))
     .build()
   // SELECT users.name, COUNT(*) FROM orders JOIN users ON users.id = orders.user_id
   //   WHERE orders.status = ? GROUP BY users.name HAVING COUNT(*) > ?
@@ -145,13 +145,13 @@ pub fn demo() -> Unit raise @moondb.DbError {
 
   // INSERT through the builder — values are bound, never spliced.
   sess.add(
-    @moonorm.insert("users").set("name", @moondb.Text("alice")).set("age", @moondb.Int(30)),
+    @moonorm.insert("users").set("name", @moondb.Value::Text("alice")).set("age", @moondb.Value::Int(30)),
   )
   |> ignore
 
   // SELECT through the builder — real rows come back, typed.
   let rows = sess.fetch(
-    @moonorm.select("users").column("name").column("age").where_("age", ">", @moondb.Int(18)),
+    @moonorm.select("users").column("name").column("age").where_("age", ">", @moondb.Value::Int(18)),
   )
   let _ = rows[0].text(0) // "alice"  (raises TypeError if the column is not Text)
   let _ = rows[0].int(1) // 30
@@ -216,7 +216,7 @@ pub fn models() -> (Array[@moonorm.Model[Team]], Array[@moonorm.Model[Hero]]) {
       @moonorm.column("name", TextType, nullable=false),
     ],
     (r) => { { id: r.int(0), name: r.text(1) } },
-    (t) => [("id", @moondb.Int(t.id)), ("name", @moondb.Text(t.name))],
+    (t) => [("id", @moondb.Value::Int(t.id)), ("name", @moondb.Value::Text(t.name))],
   )
   let heroes : @moonorm.Model[Hero] = @moonorm.Model::new(
     "heroes",
@@ -227,9 +227,9 @@ pub fn models() -> (Array[@moonorm.Model[Team]], Array[@moonorm.Model[Hero]]) {
     ],
     (r) => { { id: r.int(0), name: r.text(1), team_id: r.int(2) } },
     (h) => [
-      ("id", @moondb.Int(h.id)),
-      ("name", @moondb.Text(h.name)),
-      ("team_id", @moondb.Int(h.team_id)),
+      ("id", @moondb.Value::Int(h.id)),
+      ("name", @moondb.Value::Text(h.name)),
+      ("team_id", @moondb.Value::Int(h.team_id)),
     ],
   )
   ([teams], [heroes])
@@ -250,11 +250,11 @@ pub fn mapping(
   sess.insert_record(heroes, { id: 10, name: "iron-man", team_id: 1 }) |> ignore
 
   // 1:N — a team's heroes, eagerly loaded as mapped records.
-  let children = @moonorm.has_many(heroes, "team_id", (t : Team) => @moondb.Int(t.id))
+  let children = @moonorm.has_many(heroes, "team_id", (t : Team) => @moondb.Value::Int(t.id))
   let kids = sess.load({ id: 1, name: "avengers" }, children)
 
   // N:1 — a hero's team.
-  let parent = @moonorm.belongs_to(teams, "id", (h : Hero) => @moondb.Int(h.team_id))
+  let parent = @moonorm.belongs_to(teams, "id", (h : Hero) => @moondb.Value::Int(h.team_id))
   let team = sess.load_one({ id: 10, name: "iron-man", team_id: 1 }, parent)
   ignore((kids, team))
 }
@@ -376,7 +376,7 @@ Wire the generator into the build once. In `moon.mod`:
 
 <!-- nocheck -->
 ```
-rule(name: "orm", command: "moonx moonbitstack/moonorm/cmd/orm@0.12.7 -C \"$mod_dir\" \"$input\" -o \"$output\"")
+rule(name: "orm", command: "moonx moonbitstack/moonorm/cmd/orm@0.17.0 -C \"$mod_dir\" \"$input\" -o \"$output\"")
 ```
 
 and in the `moon.pkg` of the package holding the structs:
@@ -439,10 +439,10 @@ pub fn warrior_model() -> @moonorm.Model[Warrior] {
     (h) => {
       let out : Array[(String, @moondb.Value)] = []
       if h.id is Some(v) {
-        out.push(("id", @moondb.Int64(v)))
+        out.push(("id", @moondb.Value::Int64(v)))
       }
-      out.push(("name", @moondb.Text(h.name)))
-      out.push(("power", @moondb.Double(h.power)))
+      out.push(("name", @moondb.Value::Text(h.name)))
+      out.push(("power", @moondb.Value::Double(h.power)))
       out
     },
   )
@@ -505,7 +505,7 @@ The generator wires in like the other one, with `cmd/sql` and the package import
 
 <!-- nocheck -->
 ```
-rule(name: "sql", command: "moonx moonbitstack/moonorm/cmd/sql@0.12.7 -C \"$mod_dir\" \"$input\" -o \"$output\"")
+rule(name: "sql", command: "moonx moonbitstack/moonorm/cmd/sql@0.17.0 -C \"$mod_dir\" \"$input\" -o \"$output\"")
 dev_build(rule: "sql", input: "models.mbt", output: "mapper.g.mbt")
 ```
 
@@ -537,7 +537,7 @@ pub fn batch(
   heroes : @moonorm.Model[Hero],
   teams : Array[Team],
 ) -> Array[Array[Hero]] raise @moondb.DbError {
-  let children = @moonorm.has_many(heroes, "team_id", (t : Team) => @moondb.Int(t.id))
+  let children = @moonorm.has_many(heroes, "team_id", (t : Team) => @moondb.Value::Int(t.id))
   sess.load_batch(teams, children) // one query; result[0] is the first team's heroes
 }
 ```
@@ -592,7 +592,7 @@ implementation, so the two cannot drift apart:
 
 ```moonbit
 pub async fn async_unit(driver : &@moondb.AsyncDriver) -> Unit raise {
-  let sess = @moonorm.AsyncSession::new(driver, dialect=Postgres)
+  let sess = @moonorm.AsyncSession::new(driver, dialect=Some(@moonorm.postgres_spec))
   sess.begin()
   sess.add_all(fighter_model(), [{ id: Some(1L), name: "Ada", power: 9.5 }])
   sess.commit()
@@ -698,12 +698,12 @@ list in the exact left-to-right order they appear in the SQL text:
 
 ```moonbit
 pub fn cte() -> (String, Array[@moondb.Value]) {
-  let big = @moonorm.select("orders").column("user_id").where_("total", ">", @moondb.Int(100))
+  let big = @moonorm.select("orders").column("user_id").where_("total", ">", @moondb.Value::Int(100))
   @moonorm.select("users")
   .column("id")
   .column("name")
   .with_cte("big_spenders", big)
-  .where_("active", "=", @moondb.Bool(true))
+  .where_("active", "=", @moondb.Value::Bool(true))
   .where_in("id", @moonorm.select("big_spenders").column("user_id"))
   .build()
   // WITH big_spenders AS (SELECT user_id FROM orders WHERE total > ?)
@@ -719,10 +719,10 @@ matched — the update was lost to a concurrent writer:
 ```moonbit
 pub fn optimistic(sess : @moonorm.Session, current : Int) -> Unit raise {
   let stmt = @moonorm.update("account")
-    .set("balance", @moondb.Int(50))
-    .set("version", @moondb.Int(current + 1))
-    .where_("id", "=", @moondb.Int(1))
-    .where_("version", "=", @moondb.Int(current)) // the guard
+    .set("balance", @moondb.Value::Int(50))
+    .set("version", @moondb.Value::Int(current + 1))
+    .where_("id", "=", @moondb.Value::Int(1))
+    .where_("version", "=", @moondb.Value::Int(current)) // the guard
   sess.modify_versioned(stmt, what="account") |> ignore // raises Refused::Conflict on a stale version
 }
 ```
@@ -738,13 +738,13 @@ handed to every listener — the table, the row about to be written, and, for an
 pub fn stamp_audit(sess : @moonorm.Session) -> Unit {
   sess.on(BeforeInsert, ctx => {
     // The row is mutable here: what the hook leaves behind is what gets written.
-    ctx.set_column("updated_by", @moondb.Text("nightly-job"))
+    ctx.set_column("updated_by", @moondb.Value::Text("nightly-job"))
   })
   sess.on(BeforeInsert, ctx => {
     if ctx.table != "audit_log" {
       return
     }
-    ctx.set_column("at", @moondb.Text("now"))
+    ctx.set_column("at", @moondb.Value::Text("now"))
   })
   sess.on(AfterInsert, ctx => println(ctx.sql))
 }
@@ -793,12 +793,12 @@ pub fn full_name() -> @moonorm.Hybrid[Person] {
   @moonorm.hybrid(
     "full_name",
     "{t}.first || ' ' || {t}.last",
-    p => @moondb.Text(p.first + " " + p.last),
+    p => @moondb.Value::Text(p.first + " " + p.last),
   )
 }
 
 pub fn adult_query(people : @moonorm.Model[Person]) -> @moonorm.Select raise @moondb.DbError {
-  people.select().where_hybrid(full_name(), "=", @moondb.Text("Ada Lovelace"))
+  people.select().where_hybrid(full_name(), "=", @moondb.Value::Text("Ada Lovelace"))
   // SELECT id, first, last FROM people WHERE people.first || ' ' || people.last = ?
 }
 ```
@@ -990,7 +990,7 @@ executes, which is the offline mode and what a driver behind an async seam runs:
 
 ```moonbit
 pub fn plan_sql(plan : Array[@moonorm.Revision]) -> Array[@moonorm.Step] raise @moondb.DbError {
-  @moonorm.Migrator::new().upgrade_sql(plan, [], target="heads", dialect=Postgres)
+  @moonorm.Migrator::new().upgrade_sql(plan, [], target="heads", dialect=@moonorm.postgres_spec)
 }
 ```
 
@@ -1006,7 +1006,7 @@ that close the gap — with the operations that undo them:
 
 ```moonbit
 pub fn drift(declared : Array[@moonorm.TableSpec], live : Array[@moonorm.TableSpec]) -> Array[@moonorm.Change] {
-  @moonorm.autogenerate_changes(declared, live, dialect=Postgres)
+  @moonorm.autogenerate_changes(declared, live, dialect=@moonorm.postgres_spec)
   // up:   ALTER TABLE heroes ADD COLUMN power INTEGER
   // down: ALTER TABLE heroes DROP COLUMN power
 }
@@ -1032,7 +1032,7 @@ pub fn next_revision(declared : Array[@moonorm.TableSpec], live : Array[@moonorm
 ```moonbit
 pub fn injection() -> (String, Array[@moondb.Value]) {
   let evil = "'; DROP TABLE users; --"
-  @moonorm.select("users").eq("name", @moondb.Text(evil)).build()
+  @moonorm.select("users").eq("name", @moondb.Value::Text(evil)).build()
   // SELECT * FROM users WHERE name = ?   <- the attack string is not in the SQL
   // params: [Text("'; DROP TABLE users; --")]   <- it is a bound parameter
 }

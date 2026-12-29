@@ -10,9 +10,9 @@
 /// steps as `quickstart_sync`, awaited.
 async fn quickstart_async(
   conn : &@moondb.AsyncDriver,
-  dialect : @query.Dialect,
+  dialect : @query.DialectSpec,
 ) -> Array[String] raise @moondb.DbError {
-  let sess = @session.AsyncSession::new(conn, dialect~)
+  let sess = @session.AsyncSession::new(conn, dialect=Some(dialect))
   let users = user_model()
   let addresses = address_model()
   let out : Array[String] = []
@@ -26,7 +26,7 @@ async fn quickstart_async(
 
   let sandy = sess.fetch_as(
     users,
-    users.select().where_("name", "=", @moondb.Text("sandy")),
+    users.select().where_("name", "=", @moondb.Value::Text("sandy")),
   )
   out.push("select-sandy: " + sandy[0].fullname.unwrap_or(""))
 
@@ -41,7 +41,7 @@ async fn quickstart_async(
   out.push("addresses-per-user: " + line.join(", "))
 
   let rel = @schema.has_many(address_model(), "user_id", (u : User) => {
-    @moondb.Int(u.id)
+    @moondb.Value::Int(u.id)
   })
   let loaded = sess.load(
     { id: 2, name: "sandy", fullname: Some("Sandy Cheeks"), },
@@ -58,7 +58,7 @@ async fn quickstart_async(
   sess.commit()
   let updated = sess.fetch_as(
     users,
-    users.select().where_("id", "=", @moondb.Int(2)),
+    users.select().where_("id", "=", @moondb.Value::Int(2)),
   )
   out.push("after-update: " + updated[0].fullname.unwrap_or(""))
 
@@ -67,10 +67,10 @@ async fn quickstart_async(
   sess.commit()
   let left = sess
     .scalar(count_query("user_account"))
-    .unwrap_or(@moondb.Int64(0L))
+    .unwrap_or(@moondb.Value::Int64(0L))
   let left_addresses = sess
     .scalar(count_query("address"))
-    .unwrap_or(@moondb.Int64(0L))
+    .unwrap_or(@moondb.Value::Int64(0L))
   out.push(
     "after-delete: " +
     value_text(left) +
@@ -100,7 +100,7 @@ async test "orm quick start: PostgreSQL reproduces the transcript" {
     env_or("PGPASSWORD", "pw"),
     env_or("PGDATABASE", "orm"),
   )
-  let out = quickstart_async(conn, @query.Postgres) catch {
+  let out = quickstart_async(conn, @query.postgres_spec) catch {
     error => abort("quick start failed: " + error.to_string())
   }
   assert_eq(out, expected_quickstart())
@@ -116,7 +116,7 @@ async test "orm quick start: MySQL reproduces the transcript" {
     env_or("MYSQLPASSWORD", "pw"),
     env_or("MYSQLDATABASE", "orm"),
   )
-  let out = quickstart_async(conn, @query.Mysql) catch {
+  let out = quickstart_async(conn, @query.mysql_spec) catch {
     error => abort("quick start failed: " + error.to_string())
   }
   assert_eq(out, expected_quickstart())
@@ -127,9 +127,9 @@ async test "orm quick start: MySQL reproduces the transcript" {
 /// the quick start left behind.
 async fn reset_notes(
   conn : &@moondb.AsyncDriver,
-  dialect : @query.Dialect,
+  dialect : @query.DialectSpec,
 ) -> @session.AsyncSession raise @moondb.DbError {
-  let sess = @session.AsyncSession::new(conn, dialect~)
+  let sess = @session.AsyncSession::new(conn, dialect=Some(dialect))
   for
     statement in [
       "DROP TABLE IF EXISTS notes", "CREATE TABLE notes (id INTEGER PRIMARY KEY, body VARCHAR(64) NOT NULL)",
@@ -149,21 +149,21 @@ async test "async session: a savepoint rollback takes the row and the cached rec
     env_or("PGPASSWORD", "pw"),
     env_or("PGDATABASE", "orm"),
   )
-  let sess = reset_notes(conn, @query.Postgres)
+  let sess = reset_notes(conn, @query.postgres_spec)
   let notes = note_model()
   sess.begin()
   sess.insert_record(notes, { id: 1, body: "kept", }) |> ignore
   let sp = sess.begin_nested()
   sess.insert_record(notes, { id: 2, body: "rolled back", }) |> ignore
   // The insert is in the database *and* in the identity map.
-  assert_eq(sess.get(notes, @moondb.Int(2)).unwrap().body, "rolled back")
+  assert_eq(sess.get(notes, @moondb.Value::Int(2)).unwrap().body, "rolled back")
   sp.rollback()
   // Both halves are gone: the row from the server, the record from the map.
-  assert_eq(sess.get(notes, @moondb.Int(2)) is None, true)
+  assert_eq(sess.get(notes, @moondb.Value::Int(2)) is None, true)
   sess.commit()
-  assert_eq(sess.scalar(count_query("notes")), Some(@moondb.Int64(1L)))
+  assert_eq(sess.scalar(count_query("notes")), Some(@moondb.Value::Int64(1L)))
   // The row written before the savepoint survived.
-  assert_eq(sess.get(notes, @moondb.Int(1)).unwrap().body, "kept")
+  assert_eq(sess.get(notes, @moondb.Value::Int(1)).unwrap().body, "kept")
   sess.execute("DROP TABLE IF EXISTS notes", []) |> ignore
   sess.close()
 }
@@ -178,7 +178,7 @@ async test "async session: a streamed read comes back one row at a time" {
     env_or("PGPASSWORD", "pw"),
     env_or("PGDATABASE", "orm"),
   )
-  let sess = reset_notes(conn, @query.Postgres)
+  let sess = reset_notes(conn, @query.postgres_spec)
   let notes = note_model()
   for i = 1; i <= 3; i = i + 1 {
     sess.insert_record(notes, { id: i, body: "note " + i.to_string(), })
@@ -263,7 +263,7 @@ impl @moondb.AsyncDriver for OverlapCounter with fn close(self : OverlapCounter)
 impl @moondb.AsyncDriver for OverlapCounter with fn dialect(
   _self : OverlapCounter,
 ) -> @moondb.Dialect {
-  @moondb.Postgres
+  @moondb.Dialect::Postgres
 }
 
 ///|
@@ -344,12 +344,12 @@ async test "async session: the pool serves many sessions, each with its own iden
   // Two sessions read the same row: each decodes it and keeps its own copy, and one
   // session's `expunge` leaves the other's map alone.
   let first = @session.AsyncSession::with_pool(pool, sess => {
-    sess.get(notes, @moondb.Int(1)).unwrap().body
+    sess.get(notes, @moondb.Value::Int(1)).unwrap().body
   }) catch {
     error => abort("read failed: " + error.to_string())
   }
   let second = @session.AsyncSession::with_pool(pool, sess => {
-    sess.get(notes, @moondb.Int(1)).unwrap().body
+    sess.get(notes, @moondb.Value::Int(1)).unwrap().body
   }) catch {
     error => abort("read failed: " + error.to_string())
   }

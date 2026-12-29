@@ -60,10 +60,10 @@ fn[T] key_query(
 ) -> (String, Array[@moondb.Value]) raise @moondb.DbError {
   let cols = model.pk_columns()
   if cols.length() == 0 {
-    raise @moondb.QueryError(model.table + " declares no primary key")
+    raise @moondb.DbError::QueryError(model.table + " declares no primary key")
   }
   if cols.length() != key.length() {
-    raise @moondb.QueryError(
+    raise @moondb.DbError::QueryError(
       model.table +
       " has a " +
       cols.length().to_string() +

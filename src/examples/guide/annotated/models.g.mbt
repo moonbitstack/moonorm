@@ -49,3 +49,25 @@ let account_model : @moonorm.Model[Account] = @moonorm.Model::from_fields(
 pub fn Account::model() -> @moonorm.Model[Account] {
   account_model
 }
+
+///|
+pub struct AccountCols {
+  id : String
+  email : String
+  balance : String
+  team_id : String
+  status : String
+  level : String
+}
+
+///|
+pub fn Account::cols() -> AccountCols {
+  {
+    id: "id",
+    email: "email",
+    balance: "balance",
+    team_id: "team_id",
+    status: "status",
+    level: "level",
+  }
+}

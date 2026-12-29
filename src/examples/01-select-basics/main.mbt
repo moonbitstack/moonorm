@@ -13,6 +13,8 @@ fn render(v : @moondb.Value) -> String {
     Int(n) => "Int(\{n})"
     Int64(n) => "Int64(\{n})"
     Double(d) => "Double(\{d})"
+    Float(f) => f.to_double().to_string()
+    Vector(vs) => "[" + vs.length().to_string() + "d]"
     Text(s) => "Text(\"\{s}\")"
     Blob(b) => "Blob(\{b.length()} bytes)"
     Time(s) => "Time(\"\{s}\")"
@@ -35,8 +37,8 @@ fn main {
   let (sql, params) = @moonorm.select("users")
     .column("id")
     .column("name")
-    .eq("age", @moondb.Int(233))
-    .where_("name", "LIKE", @moondb.Text("lfanke%"))
+    .eq("age", @moondb.Value::Int(233))
+    .where_("name", "LIKE", @moondb.Value::Text("lfanke%"))
     .order_by("name", Asc)
     .order_by("id", Desc)
     .limit(23333)
@@ -47,7 +49,7 @@ fn main {
   println("params: " + params_str(params))
 
   // A COUNT(*) with no projected columns, and a bare OFFSET (no LIMIT) — the builder
-  // synthesises an unbounded LIMIT so SQLite / MySQL accept the grammar.
+  // synthesises an unbounded LIMIT so @moonorm.sqlite_spec / @moonorm.mysql_spec accept the grammar.
   let (csql, _) = @moonorm.select("orders").count().offset(23).build()
   println("")
   println("-- count with bare offset")
@@ -60,7 +62,7 @@ fn main {
   }
   let (tsql, tparams) = orders
     .select()
-    .where_("total", ">", @moondb.Int(66666))
+    .where_("total", ">", @moondb.Value::Int(66666))
     .build()
   println("")
   println("-- select off a Table descriptor")

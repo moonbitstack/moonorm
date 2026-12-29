@@ -38,8 +38,8 @@ test "a joined-table insert writes the parent row and then the subclass row" {
   assert_eq(drv.writes.map(entry => entry.0), [
     "INSERT INTO person (id, name) VALUES (?, ?)", "INSERT INTO staff (staff_name, id) VALUES (?, ?)",
   ])
-  assert_eq(drv.writes[0].1, [@moondb.Int(4), @moondb.Text("Ada")])
-  assert_eq(drv.writes[1].1, [@moondb.Text("ada"), @moondb.Int(4)])
+  assert_eq(drv.writes[0].1, [@moondb.Value::Int(4), @moondb.Value::Text("Ada")])
+  assert_eq(drv.writes[1].1, [@moondb.Value::Text("ada"), @moondb.Value::Int(4)])
 }
 
 ///|
@@ -66,7 +66,7 @@ test "a joined-table delete removes the subclass row before the parent" {
   assert_eq(drv.writes.map(entry => entry.0), [
     "DELETE FROM staff WHERE id = ?", "DELETE FROM person WHERE id = ?",
   ])
-  assert_eq(drv.writes[0].1, [@moondb.Int(6)])
+  assert_eq(drv.writes[0].1, [@moondb.Value::Int(6)])
 }
 
 ///|
@@ -88,5 +88,5 @@ test "a single-table subclass writes its discriminator and reads only its own ro
     drv.writes[0].0,
     "INSERT INTO employee (id, name, staff_name, kind) VALUES (?, ?, ?, ?)",
   )
-  assert_eq(drv.writes[0].1[3], @moondb.Text("staff"))
+  assert_eq(drv.writes[0].1[3], @moondb.Value::Text("staff"))
 }

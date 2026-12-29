@@ -108,19 +108,19 @@ async test "async session: begin_nested tracks depth and a rollback drops the lo
   let driver = AsyncSpyDriver::new([book_row(1, "It", 2)])
   let sess = AsyncSession::new(driver)
   sess.begin()
-  assert_eq(sess.get(books, @moondb.Int(1)).unwrap().title, "It")
+  assert_eq(sess.get(books, @moondb.Value::Int(1)).unwrap().title, "It")
   let sp = sess.begin_nested()
   assert_eq(sp.depth(), 1)
   assert_eq(sess.savepoint_depth(), 1)
   // Loaded again inside the savepoint: the identity map already holds it, so this is
   // the same record and no second query.
-  assert_eq(sess.get(books, @moondb.Int(1)).unwrap().title, "It")
+  assert_eq(sess.get(books, @moondb.Value::Int(1)).unwrap().title, "It")
   assert_eq(driver.queries, 1)
   sp.rollback()
   assert_eq(sess.savepoint_depth(), 0)
   // The restore put the map back to what it held when the savepoint opened, so the
   // row is still there and still costs no query.
-  assert_eq(sess.get(books, @moondb.Int(1)).unwrap().title, "It")
+  assert_eq(sess.get(books, @moondb.Value::Int(1)).unwrap().title, "It")
   assert_eq(driver.queries, 1)
   assert_eq(driver.log, [
     "BEGIN", "SELECT id, title, author_id FROM books WHERE id = ? LIMIT 1", "SAVEPOINT moonorm_sp_1",
@@ -139,7 +139,7 @@ async test "async session: begin_with read_only puts query_only back when it end
   ])
   // On a backend whose read-only marker lasts one transaction there is nothing to undo.
   let pg = AsyncSpyDriver::new([])
-  let pg_sess = AsyncSession::new(pg, dialect=Postgres)
+  let pg_sess = AsyncSession::new(pg, dialect=Some(@query.postgres_spec))
   pg_sess.begin_with({ isolation: None, read_only: true, })
   pg_sess.rollback()
   assert_eq(pg.log, ["BEGIN", "SET TRANSACTION READ ONLY", "ROLLBACK"])

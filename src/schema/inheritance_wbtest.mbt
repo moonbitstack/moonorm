@@ -120,15 +120,15 @@ test "a single-table subclass reads its own rows and forces its discriminator on
   assert_eq(
     sql, "SELECT id, name, engineer_name, kind FROM employee WHERE kind = ?",
   )
-  assert_eq(params, [@moondb.Text("engineer")])
+  assert_eq(params, [@moondb.Value::Text("engineer")])
   // The insert carries the discriminator without the caller setting it.
   let ada : Engineer = { id: 1, name: "Ada", engineer_name: "ada", }
   let pairs = (engineer.to_columns)(ada)
   assert_eq(pairs, [
-    ("id", @moondb.Int(1)),
-    ("name", @moondb.Text("Ada")),
-    ("engineer_name", @moondb.Text("ada")),
-    ("kind", @moondb.Text("engineer")),
+    ("id", @moondb.Value::Int(1)),
+    ("name", @moondb.Value::Text("Ada")),
+    ("engineer_name", @moondb.Value::Text("ada")),
+    ("kind", @moondb.Value::Text("engineer")),
   ])
 }
 
@@ -139,9 +139,9 @@ test "the base model still reads every row, and the two subclasses filter the sa
   let (engineers, engineer_params) = engineer_model().select().build()
   let (managers, manager_params) = manager_model().select().build()
   assert_eq(engineers.contains("WHERE kind = ?"), true)
-  assert_eq(engineer_params, [@moondb.Text("engineer")])
+  assert_eq(engineer_params, [@moondb.Value::Text("engineer")])
   assert_eq(managers.contains("WHERE kind = ?"), true)
-  assert_eq(manager_params, [@moondb.Text("manager")])
+  assert_eq(manager_params, [@moondb.Value::Text("manager")])
 }
 
 ///|
@@ -160,21 +160,21 @@ test "a joined-table subclass joins its parent and reads the two halves in order
 ///|
 test "a joined-table write splits into parent and subclass, in that order" {
   let groups = joined_engineer_model().split_columns([
-    ("id", @moondb.Int(3)),
-    ("name", @moondb.Text("Grace")),
-    ("engineer_name", @moondb.Text("grace")),
+    ("id", @moondb.Value::Int(3)),
+    ("name", @moondb.Value::Text("Grace")),
+    ("engineer_name", @moondb.Value::Text("grace")),
   ])
   assert_eq(groups.length(), 2)
   assert_eq(groups[0].0, "person")
   assert_eq(groups[0].1, [
-    ("id", @moondb.Int(3)),
-    ("name", @moondb.Text("Grace")),
+    ("id", @moondb.Value::Int(3)),
+    ("name", @moondb.Value::Text("Grace")),
   ])
   // The subclass row carries the key too: that column is the foreign key.
   assert_eq(groups[1].0, "engineer")
   assert_eq(groups[1].1, [
-    ("engineer_name", @moondb.Text("grace")),
-    ("id", @moondb.Int(3)),
+    ("engineer_name", @moondb.Value::Text("grace")),
+    ("id", @moondb.Value::Int(3)),
   ])
 }
 
@@ -189,7 +189,7 @@ test "a model that is not joined splits into one group and has no parent" {
   let employee = employee_model()
   assert_eq(employee.is_joined(), false)
   assert_eq(employee.parent_table(), "")
-  let groups = employee.split_columns([("id", @moondb.Int(1))])
+  let groups = employee.split_columns([("id", @moondb.Value::Int(1))])
   assert_eq(groups.length(), 1)
   assert_eq(groups[0].0, "employee")
 }

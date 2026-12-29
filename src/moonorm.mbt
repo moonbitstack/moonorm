@@ -1,33 +1,60 @@
 // The façade: every subpackage's public surface re-exported as it was, so
-// `@moonorm.X` is still the X it was before the split. Enum constructors do not
-// travel through `pub using`, so a match on one names its subpackage:
-// `@query.Dialect::Postgres`, not `@moonorm.Dialect::Postgres`.
+// `@moonorm.X` exposes the complete MoonORM API from a single import.
 
 ///|
 pub using @query {
   trait AsSource,
+  type CteHint,
   type Delete,
-  type Dialect,
+  type DialectSpec,
+  type DistanceMetric,
+  type FrameBound,
+  type FrameExclude,
+  type FrameUnit,
+  type GroupClause,
+  type Hybrid,
   type Insert,
   type LockClause,
   type LockMode,
   type Nulls,
   type Order,
-  type Hybrid,
+  type PlaceholderStyle,
   type Predicate,
   type Select,
   type Source,
   type Table,
   type Update,
+  type WindowFrame,
+  type WindowSpec,
   case_,
   cast,
+  clickhouse_spec,
+  cockroach_spec,
   delete,
+  duckdb_spec,
   func,
   hybrid,
   insert,
+  json_contains,
+  json_get,
+  json_has_key,
+  json_path,
+  json_set,
+  json_text,
+  mysql_spec,
+  postgres_spec,
+  quote_ident,
   regexp_matches,
+  rewrite_placeholders,
   select,
+  sqlite_spec,
+  sqlserver_spec,
+  tidb_spec,
   update,
+  vector_distance,
+  vector_literal,
+  window_frame,
+  window_spec,
 }
 
 ///|
@@ -54,9 +81,9 @@ pub using @schema {
   custom_column_type,
   decode_value,
   field,
-  index,
   has_many,
   identity_naming,
+  index,
   many_to_many,
   snake_case,
   table_of_model,
@@ -68,15 +95,28 @@ pub using @session {
   type AsyncRowStream,
   type AsyncSavepoint,
   type AsyncSession,
+  type CursorPage,
   type HookContext,
   type HookEvent,
   type IsolationLevel,
+  type Page,
+  type PageCursor,
   type Refused,
   type RowStream,
   type Savepoint,
   type Session,
+  type SessionState,
+  type SoftDeleteScope,
+  type TenantScope,
   type TxOptions,
   trait Interceptor,
+  trait QueryScope,
+  decode_cursor,
+  dirty_columns,
+  encode_cursor,
+  seek_select,
+  soft_delete_scope,
+  tenant_scope,
 }
 
 ///|
@@ -93,6 +133,8 @@ pub using @migrate {
   type Step,
   add_column,
   add_foreign_key,
+  advisory_lock_sql,
+  advisory_unlock_sql,
   alter_column,
   autogenerate,
   autogenerate_changes,
@@ -118,13 +160,15 @@ pub using @migrate {
   reflect_columns_mysql,
   reflect_columns_pg,
   reflect_schema,
+  reflect_schema_async,
   reflect_table,
   reflect_table_for,
   rename_column,
+  rename_table,
   revision_bases,
+  revision_checksum,
   revision_heads,
   revisions_table_sql,
-  rename_table,
   sqlite_columns_query,
   sqlite_index_info_query,
   sqlite_index_list_query,
@@ -133,7 +177,13 @@ pub using @migrate {
 }
 
 ///|
-pub using @engine {type Dsn, type DsnError, type Engine, parse_dsn}
+pub using @engine {
+  type Dsn,
+  type DsnError,
+  type Engine,
+  type OrmConfig,
+  parse_dsn,
+}
 
 ///|
 pub using @moondb {type Value, trait ToValue, trait FromValue}

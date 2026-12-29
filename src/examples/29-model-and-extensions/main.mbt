@@ -43,11 +43,15 @@ fn main {
   )
   let (sql, _) = @query.select(spec.name)
     .where_pred(
-      @query.Predicate::regexp("actor_email", "^ada@", dialect=Postgres),
+      @query.Predicate::regexp(
+        "actor_email",
+        "^ada@",
+        dialect=@moonorm.postgres_spec,
+      ),
     )
     .build()
   let matched = try! @moonorm.regexp_matches("^ada@", "ada@moonbit.org")
   println(
-    "moonorm 29-model-and-extensions: table=\{spec.name} cols=\{spec.columns.length()} pg_custom=\{custom_col.sql_for(Postgres)} sql=\{sql} regex=\{matched}",
+    "moonorm 29-model-and-extensions: table=\{spec.name} cols=\{spec.columns.length()} pg_custom=\{custom_col.sql_for(@moonorm.postgres_spec)} sql=\{sql} regex=\{matched}",
   )
 }

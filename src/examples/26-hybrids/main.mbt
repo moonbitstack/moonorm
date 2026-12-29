@@ -23,13 +23,15 @@ fn person(first : String, last : String, age : Int32) -> Person {
 /// Two hybrids over the same record: a concatenation and an arithmetic expression.
 fn full_name() -> @moonorm.Hybrid[Person] {
   @moonorm.hybrid("full_name", "{t}.first || ' ' || {t}.last", p => {
-    @moondb.Text(p.first + " " + p.last)
+    @moondb.Value::Text(p.first + " " + p.last)
   })
 }
 
 ///|
 fn is_adult() -> @moonorm.Hybrid[Person] {
-  @moonorm.hybrid("is_adult", "{t}.age >= 18", p => @moondb.Bool(p.age >= 18))
+  @moonorm.hybrid("is_adult", "{t}.age >= 18", p => {
+    @moondb.Value::Bool(p.age >= 18)
+  })
 }
 
 ///|
@@ -51,7 +53,7 @@ fn run() -> Unit raise @moondb.DbError {
   println("")
   // The SQL reading: a predicate and an ordering over the computed value.
   let statement = @moonorm.select("people")
-    .where_hybrid(name, "=", @moondb.Text("Ada Lovelace"))
+    .where_hybrid(name, "=", @moondb.Value::Text("Ada Lovelace"))
     .order_hybrid(adult, @query.Asc)
     .build()
   println("SQL:")
@@ -76,9 +78,9 @@ fn run() -> Unit raise @moondb.DbError {
   // What the SQL predicate selects, computed the in-memory way: the two readings have
   // to agree on which rows match.
   let matching = people.filter(p => {
-    name.value(p) == @moondb.Text("Ada Lovelace")
+    name.value(p) == @moondb.Value::Text("Ada Lovelace")
   })
   println("rows the predicate names: \{matching.length()}")
-  let adults = people.filter(p => adult.value(p) == @moondb.Bool(true))
+  let adults = people.filter(p => adult.value(p) == @moondb.Value::Bool(true))
   println("rows the age predicate admits: \{adults.length()}")
 }

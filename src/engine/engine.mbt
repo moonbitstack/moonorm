@@ -24,19 +24,14 @@ pub extend DsnError with Show::{to_string, output}
 /// rest is what a driver needs to connect. A `+driver` suffix (SQLAlchemy's
 /// `postgresql+asyncpg://`) overrides `driver` while leaving the scheme's dialect.
 pub(all) struct Dsn {
-  // The URL scheme as written: "sqlite", "postgresql", "postgres" or "mysql".
   scheme : String
-  // The driver the scheme (or its `+suffix`) names.
   driver : String
-  dialect : @query.Dialect
+  dialect : @query.DialectSpec
   user : String?
   password : String?
   host : String?
   port : Int32?
-  // The database name (PostgreSQL/MySQL) or file path (SQLite). `None` is an
-  // in-memory SQLite database.
   database : String?
-  // Query-string parameters, last value wins.
   params : Map[String, String]
 }
 
@@ -74,9 +69,14 @@ pub fn parse_dsn(dsn : String) -> Dsn raise DsnError {
     None => (scheme_part, scheme_part)
   }
   let dialect = match scheme {
-    "sqlite" => @query.Sqlite
-    "postgres" | "postgresql" => @query.Postgres
-    "mysql" => @query.Mysql
+    "sqlite" => @query.sqlite_spec
+    "postgres" | "postgresql" => @query.postgres_spec
+    "cockroach" | "cockroachdb" => @query.cockroach_spec
+    "mysql" => @query.mysql_spec
+    "tidb" => @query.tidb_spec
+    "duckdb" => @query.duckdb_spec
+    "clickhouse" => @query.clickhouse_spec
+    "mssql" | "sqlserver" => @query.sqlserver_spec
     _ => raise DsnError("unknown scheme: " + scheme)
   }
   if scheme == "sqlite" {
@@ -94,7 +94,7 @@ fn parse_sqlite(
   rest : String,
   scheme : String,
   driver : String,
-  dialect : @query.Dialect,
+  dialect : @query.DialectSpec,
 ) -> Dsn {
   let (path_part, query_part) = split_query(rest)
   let path = if path_part.has_prefix("/") {
@@ -126,7 +126,7 @@ fn parse_network(
   rest : String,
   scheme : String,
   driver : String,
-  dialect : @query.Dialect,
+  dialect : @query.DialectSpec,
 ) -> Dsn {
   let (authority, after) = match index_of(rest, "/") {
     Some(i) => (slice(rest, 0, i), slice(rest, i + 1, rest.length()))
@@ -305,22 +305,50 @@ pub fn Engine::dsn(self : Engine) -> Dsn {
 
 ///|
 /// The dialect the URL's scheme selects.
-pub fn Engine::dialect(self : Engine) -> @query.Dialect {
+pub fn Engine::dialect(self : Engine) -> @query.DialectSpec {
   self.dsn.dialect
 }
 
 ///|
-/// The driver the URL names (the scheme, or its `+driver` override).
 pub fn Engine::driver(self : Engine) -> String {
   self.dsn.driver
 }
 
 ///|
-/// Wrap `driver` in a session that renders for this engine's dialect. moonorm owns
-/// no driver contract, so the concrete backend is the caller's to supply.
 pub fn Engine::session(
   self : Engine,
   driver : &@moondb.Driver,
 ) -> @session.Session {
-  @session.Session::new(driver, dialect=self.dsn.dialect)
+  @session.Session::new(driver, dialect=Some(self.dsn.dialect))
+}
+
+///|
+/// Wrap an async driver in an `AsyncSession` for this engine's dialect.
+pub fn Engine::async_session(
+  self : Engine,
+  driver : &@moondb.AsyncDriver,
+) -> @session.AsyncSession {
+  @session.AsyncSession::new(driver, dialect=Some(self.dsn.dialect))
+}
+
+///|
+/// Construct a synchronous connection pool using `factory`.
+pub fn[D] Engine::pool(
+  _self : Engine,
+  factory : () -> D raise @moondb.DbError,
+  max_size~ : Int32 = 8,
+  pre_ping~ : Bool = true,
+) -> @pool.Pool[D] raise @moondb.DbError {
+  @pool.Pool::new(factory, max_size~, pre_ping~)
+}
+
+///|
+/// Construct an asynchronous connection pool using `factory`.
+pub fn[D] Engine::async_pool(
+  _self : Engine,
+  factory : async () -> D raise @moondb.DbError,
+  max_size~ : Int32 = 8,
+  pre_ping~ : Bool = true,
+) -> @apool.AsyncPool[D] raise @moondb.DbError {
+  @apool.AsyncPool::new(factory, max_size~, pre_ping~)
 }

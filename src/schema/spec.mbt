@@ -82,7 +82,7 @@ fn name_order(a : String, b : String) -> Int32 {
 /// Lines are `table`, then one `column` line per column in order, then one `index`
 /// line per index sorted by name, so a diff points at the table and the line that
 /// changed. Tables are sorted by name for the same reason.
-pub fn Schema::snapshot(self : Schema, dialect : @query.Dialect) -> String {
+pub fn Schema::snapshot(self : Schema, dialect : @query.DialectSpec) -> String {
   let ordered = self.tables.copy()
   ordered.sort_by(fn(a, b) { name_order(a.name, b.name) })
   let lines : Array[String] = []

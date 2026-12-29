@@ -20,18 +20,18 @@ test "multi-dialect CREATE TABLE renders per-engine types and autoincrement" {
       column("doc", JsonType),
     ],
     r => { id: r.int(0), },
-    x => [("id", @moondb.Int(x.id))],
+    x => [("id", @moondb.Value::Int(x.id))],
   )
   assert_eq(
-    m.create_table_sql_for(Postgres),
+    m.create_table_sql_for(@query.postgres_spec),
     "CREATE TABLE u (id SERIAL PRIMARY KEY, active BOOLEAN, name VARCHAR(100), doc JSONB)",
   )
   assert_eq(
-    m.create_table_sql_for(Mysql),
+    m.create_table_sql_for(@query.mysql_spec),
     "CREATE TABLE u (id INT AUTO_INCREMENT PRIMARY KEY, active TINYINT(1), name VARCHAR(100), doc JSON) ENGINE=InnoDB",
   )
   assert_eq(
-    m.create_table_sql_for(Sqlite),
+    m.create_table_sql_for(@query.sqlite_spec),
     "CREATE TABLE u (id INTEGER PRIMARY KEY AUTOINCREMENT, active INTEGER, name VARCHAR(100), doc TEXT)",
   )
 }
@@ -46,7 +46,7 @@ test "composite primary key becomes a table-level constraint" {
       column("note", TextType),
     ],
     r => { a: r.int(0), b: r.int(1), },
-    x => [("a", @moondb.Int(x.a)), ("b", @moondb.Int(x.b))],
+    x => [("a", @moondb.Value::Int(x.a)), ("b", @moondb.Value::Int(x.b))],
   )
   assert_eq(
     m.create_table_sql(),
@@ -93,28 +93,30 @@ test "from_fields leaves out an autoincrement key that is still NULL" {
   let m = auto_model()
   let fresh : Auto = { id: None, name: "a", note: None, }
   assert_eq((m.to_columns)(fresh), [
-    ("name", @moondb.Text("a")),
-    ("note", @moondb.Null),
+    ("name", @moondb.Value::Text("a")),
+    ("note", @moondb.Value::Null),
   ])
   assert_eq(m.pk_of(fresh).length(), 0)
   let known = { ..fresh, id: Some(9L), }
   assert_eq((m.to_columns)(known), [
-    ("id", @moondb.Int64(9)),
-    ("name", @moondb.Text("a")),
-    ("note", @moondb.Null),
+    ("id", @moondb.Value::Int64(9)),
+    ("name", @moondb.Value::Text("a")),
+    ("note", @moondb.Value::Null),
   ])
-  assert_eq(m.pk_of(known), [@moondb.Int64(9)])
+  assert_eq(m.pk_of(known), [@moondb.Value::Int64(9)])
 }
 
 ///|
 test "field binds the attribute itself, an option, or a Value" {
   let direct : Field[Auto] = field("name", TextType, a => a.name)
-  let raw : Field[Auto] = field("name", TextType, a => @moondb.Text(a.name))
+  let raw : Field[Auto] = field("name", TextType, a => {
+    @moondb.Value::Text(a.name)
+  })
   let r : Auto = { id: None, name: "x", note: Some("n"), }
   assert_eq((direct.encode)(r), (raw.encode)(r))
   let note : Field[Auto] = field("note", TextType, a => a.note)
-  assert_eq((note.encode)(r), @moondb.Text("n"))
-  assert_eq((note.encode)({ ..r, note: None, }), @moondb.Null)
+  assert_eq((note.encode)(r), @moondb.Value::Text("n"))
+  assert_eq((note.encode)({ ..r, note: None, }), @moondb.Value::Null)
 }
 
 ///|
@@ -168,28 +170,28 @@ test "multi-dialect CREATE TABLE carries foreign key, check, unique and default"
         (
           "id",
           match x.id {
-            Some(v) => @moondb.Int64(v)
-            None => @moondb.Null
+            Some(v) => @moondb.Value::Int64(v)
+            None => @moondb.Value::Null
           },
         ),
-        ("email", @moondb.Text(x.email)),
-        ("balance", @moondb.Double(x.balance)),
-        ("team_id", @moondb.Int64(x.team_id)),
-        ("status", @moondb.Text(x.status)),
-        ("level", @moondb.Int(x.level)),
+        ("email", @moondb.Value::Text(x.email)),
+        ("balance", @moondb.Value::Double(x.balance)),
+        ("team_id", @moondb.Value::Int64(x.team_id)),
+        ("status", @moondb.Value::Text(x.status)),
+        ("level", @moondb.Value::Int(x.level)),
       ]
     },
   )
   assert_eq(
-    m.create_table_sql_for(Postgres),
+    m.create_table_sql_for(@query.postgres_spec),
     "CREATE TABLE accounts (id BIGSERIAL PRIMARY KEY, email TEXT NOT NULL UNIQUE, balance DOUBLE PRECISION, team_id BIGINT REFERENCES teams(id) ON DELETE SET NULL, status TEXT NOT NULL DEFAULT 'active', level INTEGER CHECK (level >= 0))",
   )
   assert_eq(
-    m.create_table_sql_for(Mysql),
+    m.create_table_sql_for(@query.mysql_spec),
     "CREATE TABLE accounts (id BIGINT AUTO_INCREMENT PRIMARY KEY, email TEXT NOT NULL UNIQUE, balance DOUBLE, team_id BIGINT REFERENCES teams(id) ON DELETE SET NULL, status TEXT NOT NULL DEFAULT 'active', level INT CHECK (level >= 0)) ENGINE=InnoDB",
   )
   assert_eq(
-    m.create_table_sql_for(Sqlite),
+    m.create_table_sql_for(@query.sqlite_spec),
     "CREATE TABLE accounts (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL UNIQUE, balance REAL, team_id INTEGER REFERENCES teams(id) ON DELETE SET NULL, status TEXT NOT NULL DEFAULT 'active', level INTEGER CHECK (level >= 0))",
   )
 }
@@ -224,28 +226,28 @@ test "create_table_sql_for honours if_not_exists on every dialect" {
         (
           "id",
           match x.id {
-            Some(v) => @moondb.Int64(v)
-            None => @moondb.Null
+            Some(v) => @moondb.Value::Int64(v)
+            None => @moondb.Value::Null
           },
         ),
-        ("email", @moondb.Text(x.email)),
-        ("balance", @moondb.Double(x.balance)),
-        ("team_id", @moondb.Int64(x.team_id)),
-        ("status", @moondb.Text(x.status)),
-        ("level", @moondb.Int(x.level)),
+        ("email", @moondb.Value::Text(x.email)),
+        ("balance", @moondb.Value::Double(x.balance)),
+        ("team_id", @moondb.Value::Int64(x.team_id)),
+        ("status", @moondb.Value::Text(x.status)),
+        ("level", @moondb.Value::Int(x.level)),
       ]
     },
   )
   assert_eq(
-    m.create_table_sql_for(Postgres, if_not_exists=true),
+    m.create_table_sql_for(@query.postgres_spec, if_not_exists=true),
     "CREATE TABLE IF NOT EXISTS accounts (id BIGSERIAL PRIMARY KEY, email TEXT NOT NULL UNIQUE, balance DOUBLE PRECISION, team_id BIGINT REFERENCES teams(id) ON DELETE SET NULL, status TEXT NOT NULL DEFAULT 'active', level INTEGER CHECK (level >= 0))",
   )
   assert_eq(
-    m.create_table_sql_for(Mysql, if_not_exists=true),
+    m.create_table_sql_for(@query.mysql_spec, if_not_exists=true),
     "CREATE TABLE IF NOT EXISTS accounts (id BIGINT AUTO_INCREMENT PRIMARY KEY, email TEXT NOT NULL UNIQUE, balance DOUBLE, team_id BIGINT REFERENCES teams(id) ON DELETE SET NULL, status TEXT NOT NULL DEFAULT 'active', level INT CHECK (level >= 0)) ENGINE=InnoDB",
   )
   assert_eq(
-    m.create_table_sql_for(Sqlite, if_not_exists=true),
+    m.create_table_sql_for(@query.sqlite_spec, if_not_exists=true),
     "CREATE TABLE IF NOT EXISTS accounts (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL UNIQUE, balance REAL, team_id INTEGER REFERENCES teams(id) ON DELETE SET NULL, status TEXT NOT NULL DEFAULT 'active', level INTEGER CHECK (level >= 0))",
   )
 }

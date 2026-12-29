@@ -4,7 +4,7 @@
 //
 // The driver here records what it is handed instead of talking to a server, so the
 // example prints the statements an `AsyncSession` emits without needing one. Swapping
-// it for a real driver is the whole change: `@pg.PgConn` and `@mysql.MysqlConn` both
+// it for a real driver is the whole change: `@pg.PgConn` and `@@moonorm.mysql_spec.MysqlConn` both
 // implement `@moondb.AsyncDriver`, and neither can be reached through a synchronous
 // `Session` at all.
 
@@ -125,7 +125,7 @@ async fn main {
     println(line)
   }
 
-  // 3. A read-only transaction on SQLite clears its connection flag when it ends, so
+  // 3. A read-only transaction on @moonorm.sqlite_spec clears its connection flag when it ends, so
   // the next transaction on the same connection can write.
   let readonly_driver = RecordingDriver::new([])
   let sess = @session.AsyncSession::new(readonly_driver)

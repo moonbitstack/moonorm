@@ -55,7 +55,7 @@ async fn pg_schema(conn : @pg.PgConn) -> @schema.Schema {
       continue
     }
     let columns = @migrate.reflect_columns_pg(
-      conn.query(@migrate.postgres_columns_query(), [@moondb.Text(name)]),
+      conn.query(@migrate.postgres_columns_query(), [@moondb.Value::Text(name)]),
     )
     let indexes = all_indexes
       .filter(ix => ix.table == name)
@@ -160,11 +160,11 @@ async test "revision migrations round-trip on a real PostgreSQL server" {
     revisions,
     [],
     target="heads",
-    dialect=@query.Postgres,
+    dialect=@query.postgres_spec,
   )
   assert_eq(up.length(), 4)
   run_steps(conn, up)
-  let after_upgrade = pg_schema(conn).snapshot(@query.Postgres)
+  let after_upgrade = pg_schema(conn).snapshot(@query.postgres_spec)
   assert_eq(after_upgrade.contains("table heroes"), true)
   assert_eq(after_upgrade.contains("column strength INTEGER"), true)
   assert_eq(after_upgrade.contains("index ix_teams_name (name)"), true)
@@ -178,14 +178,14 @@ async test "revision migrations round-trip on a real PostgreSQL server" {
     revisions,
     applied,
     target="base",
-    dialect=@query.Postgres,
+    dialect=@query.postgres_spec,
   )
   assert_eq(down.length(), 4)
   run_steps(conn, down)
-  let at_base = pg_schema(conn).snapshot(@query.Postgres)
+  let at_base = pg_schema(conn).snapshot(@query.postgres_spec)
   assert_eq(at_base.contains("table heroes"), false)
   run_steps(conn, up)
-  let after_second = pg_schema(conn).snapshot(@query.Postgres)
+  let after_second = pg_schema(conn).snapshot(@query.postgres_spec)
   assert_eq(after_second, after_upgrade)
 }
 
@@ -222,7 +222,7 @@ async test "autogenerate reads a real PostgreSQL schema" {
   }
   // No difference against itself.
   assert_eq(
-    @migrate.autogenerate([shapes], live_schema, dialect=@query.Postgres).length(),
+    @migrate.autogenerate([shapes], live_schema, dialect=@query.postgres_spec).length(),
     0,
   )
   // A declared column the database lacks, and a database column the model dropped.
@@ -234,9 +234,9 @@ async test "autogenerate reads a real PostgreSQL schema" {
   let ops = @migrate.autogenerate(
     [drifted],
     live_schema,
-    dialect=@query.Postgres,
+    dialect=@query.postgres_spec,
   )
-  assert_eq(ops.map(op => op.to_sql(@query.Postgres)[0]), [
+  assert_eq(ops.map(op => op.to_sql(@query.postgres_spec)[0]), [
     "ALTER TABLE shapes ADD COLUMN weight INTEGER", "ALTER TABLE shapes DROP COLUMN size",
   ])
   conn.execute("DROP TABLE shapes", []) |> ignore

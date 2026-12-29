@@ -12,6 +12,8 @@ fn render(v : @moondb.Value) -> String {
     Int(n) => "Int(\{n})"
     Int64(n) => "Int64(\{n})"
     Double(d) => "Double(\{d})"
+    Float(f) => f.to_double().to_string()
+    Vector(vs) => "[" + vs.length().to_string() + "d]"
     Text(s) => "Text(\"\{s}\")"
     Blob(b) => "Blob(\{b.length()} bytes)"
     Time(s) => "Time(\"\{s}\")"
@@ -35,9 +37,9 @@ fn main {
     .raw("SUM(orders.total)")
     .count()
     .join("users", "users.id = orders.user_id")
-    .eq("orders.status", @moondb.Text("paid"))
+    .eq("orders.status", @moondb.Value::Text("paid"))
     .group_by("users.name")
-    .having("SUM(orders.total)", ">", @moondb.Int(23333))
+    .having("SUM(orders.total)", ">", @moondb.Value::Int(23333))
     .order_by("users.name", Asc)
     .build()
   println("-- grouped aggregate with JOIN + HAVING")
@@ -50,7 +52,7 @@ fn main {
     .raw("COUNT(o.id)")
     .left_join("orders o", "o.user_id = u.id")
     .group_by("u.name")
-    .having("COUNT(o.id)", "=", @moondb.Int(0))
+    .having("COUNT(o.id)", "=", @moondb.Value::Int(0))
     .build()
   println("")
   println("-- left join, group, having")

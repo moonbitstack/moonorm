@@ -35,12 +35,20 @@ struct OrderTerm {
 }
 
 ///|
-fn order_term_sql(t : OrderTerm) -> String {
-  let base = t.col + " " + order_sql(t.ord)
-  match t.nulls {
-    Auto => base
-    First => base + " NULLS FIRST"
-    Last => base + " NULLS LAST"
+fn order_term_sql_for(t : OrderTerm, spec : DialectSpec) -> String {
+  if is_mysql(spec) {
+    match t.nulls {
+      Auto => t.col + " " + order_sql(t.ord)
+      First => "(" + t.col + " IS NULL) DESC, " + t.col + " " + order_sql(t.ord)
+      Last => "(" + t.col + " IS NULL) ASC, " + t.col + " " + order_sql(t.ord)
+    }
+  } else {
+    let base = t.col + " " + order_sql(t.ord)
+    match t.nulls {
+      Auto => base
+      First => base + " NULLS FIRST"
+      Last => base + " NULLS LAST"
+    }
   }
 }
 

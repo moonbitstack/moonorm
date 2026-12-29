@@ -33,27 +33,33 @@ test "begin_nested: auto-named savepoints track depth and issue the right SQL" {
 }
 
 ///|
-test "TxOptions::to_sql: standard SET TRANSACTION for Postgres/MySQL" {
+test "TxOptions::to_sql: standard SET TRANSACTION for @query.postgres_spec/@query.mysql_spec" {
   let opts = { isolation: Some(Serializable), read_only: true, }
-  assert_eq(opts.to_sql(Postgres), [
+  assert_eq(opts.to_sql(@query.postgres_spec), [
     "SET TRANSACTION ISOLATION LEVEL SERIALIZABLE", "SET TRANSACTION READ ONLY",
   ])
   assert_eq(
-    { isolation: Some(ReadCommitted), read_only: false, }.to_sql(Mysql),
+    { isolation: Some(ReadCommitted), read_only: false, }.to_sql(
+      @query.mysql_spec,
+    ),
     ["SET TRANSACTION ISOLATION LEVEL READ COMMITTED"],
   )
-  assert_eq(TxOptions::default().to_sql(Postgres), [])
+  assert_eq(TxOptions::default().to_sql(@query.postgres_spec), [])
 }
 
 ///|
-test "TxOptions::to_sql: SQLite renders PRAGMAs, only for what it supports" {
+test "TxOptions::to_sql: @query.sqlite_spec renders PRAGMAs, only for what it supports" {
   assert_eq(
-    { isolation: Some(ReadUncommitted), read_only: true, }.to_sql(Sqlite),
+    { isolation: Some(ReadUncommitted), read_only: true, }.to_sql(
+      @query.sqlite_spec,
+    ),
     ["PRAGMA read_uncommitted = 1", "PRAGMA query_only = 1"],
   )
-  // SQLite is serializable by default, so a stronger level needs no statement.
+  // @query.sqlite_spec is serializable by default, so a stronger level needs no statement.
   assert_eq(
-    { isolation: Some(Serializable), read_only: false, }.to_sql(Sqlite),
+    { isolation: Some(Serializable), read_only: false, }.to_sql(
+      @query.sqlite_spec,
+    ),
     [],
   )
 }

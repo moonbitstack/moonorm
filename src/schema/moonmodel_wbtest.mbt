@@ -51,11 +51,7 @@ test "TableSpec::of_model projects moonmodel types and constraints" {
     naming=identity_naming,
   )
   assert_eq(via_fn.name, "custom_orders")
-  let ddl = create_table_sql(
-    via_fn.name,
-    via_fn.columns,
-    @query.Dialect::Postgres,
-  )
+  let ddl = create_table_sql(via_fn.name, via_fn.columns, @query.postgres_spec)
   assert_true(ddl.contains("custom_orders"))
   assert_true(ddl.contains("itemCode"))
 }

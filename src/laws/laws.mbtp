@@ -1,3 +1,15 @@
 predicate valid_page_window(limit : Int, offset : Int) {
   limit >= 1 && limit <= 1000 && offset >= 0
 }
+
+predicate non_negative(n : Int) {
+  n >= 0
+}
+
+predicate strict_increase(a : Int, b : Int) {
+  b > a
+}
+
+predicate bounded_chunk(chunk : Int, max_batch : Int) {
+  chunk >= 1 && chunk <= max_batch
+}

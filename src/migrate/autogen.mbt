@@ -25,7 +25,7 @@ pub(all) struct Change {
 pub fn autogenerate_changes(
   declared : Array[@schema.TableSpec],
   reflected : Array[@schema.TableSpec],
-  dialect? : @query.Dialect,
+  dialect? : @query.DialectSpec,
 ) -> Array[Change] {
   let out : Array[Change] = []
   // Creates: tables the model declares that the database has never seen.
@@ -104,7 +104,7 @@ pub fn autogenerate_changes(
 pub fn autogenerate(
   declared : Array[@schema.TableSpec],
   reflected : Array[@schema.TableSpec],
-  dialect? : @query.Dialect,
+  dialect? : @query.DialectSpec,
 ) -> Array[Op] {
   autogenerate_changes(declared, reflected, dialect?).map(c => c.up)
 }
@@ -118,7 +118,7 @@ pub fn autogenerate_revision(
   name~ : String,
   declared : Array[@schema.TableSpec],
   reflected : Array[@schema.TableSpec],
-  dialect? : @query.Dialect,
+  dialect? : @query.DialectSpec,
 ) -> Revision {
   let changes = autogenerate_changes(declared, reflected, dialect?)
   let up : Array[Op] = []
@@ -175,7 +175,7 @@ fn column_changes(
   table : String,
   was : @schema.Column,
   want : @schema.Column,
-  dialect : @query.Dialect?,
+  dialect : @query.DialectSpec?,
 ) -> Array[Change] {
   let out : Array[Change] = []
   let same_type = match dialect {
@@ -202,7 +202,7 @@ fn column_changes(
 fn index_changes(
   declared : @schema.TableSpec,
   reflected : @schema.TableSpec,
-  dialect : @query.Dialect?,
+  dialect : @query.DialectSpec?,
 ) -> Array[Change] {
   let out : Array[Change] = []
   for ix in declared.indexes {

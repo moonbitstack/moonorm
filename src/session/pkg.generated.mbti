@@ -2,18 +2,34 @@
 package "moonbitstack/moonorm/session"
 
 import {
-  "moonbitstack/moondb",
+  "moonbitlang/core/debug",
   "moonbitstack/moondb/apool",
   "moonbitstack/moondb/pool",
+  "moonbitstack/moondb/spec",
   "moonbitstack/moonorm/query",
   "moonbitstack/moonorm/schema",
+  "moonbitstack/moonsync",
 }
 
 // Values
+pub fn decode_cursor(PageCursor) -> (@spec.Value, @spec.Value)?
+
+pub fn dirty_columns(Array[(String, @spec.Value)], Array[(String, @spec.Value)], Array[String]) -> Array[(String, @spec.Value)]
+
+pub fn encode_cursor(@spec.Value, @spec.Value) -> PageCursor
+
+pub fn seek_select(@query.Select, String, String, cursor? : PageCursor?, desc? : Bool, size? : Int32) -> @query.Select
+
+pub fn soft_delete_scope(col? : String, only_trashed? : Bool) -> SoftDeleteScope
+
+pub fn tenant_scope(String, col? : String) -> TenantScope
 
 // Errors
 pub(all) suberror Refused {
   Conflict(String)
+  StaleData(String)
+  NeedsRollback(String)
+  ChecksumMismatch(String)
 }
 pub fn Refused::output(Self, &Logger) -> Unit
 pub fn Refused::to_string(Self) -> String
@@ -21,11 +37,11 @@ pub impl Show for Refused
 
 // Types and methods
 pub struct AsyncRowStream[T] {
-  cursor : &@moondb.AsyncCursor
+  cursor : &@spec.AsyncCursor
   model : @schema.Model[T]
 }
 pub async fn[T] AsyncRowStream::close(Self[T]) -> Unit
-pub async fn[T] AsyncRowStream::next(Self[T]) -> T? raise @moondb.DbError
+pub async fn[T] AsyncRowStream::next(Self[T]) -> T? raise @spec.DbError
 
 pub struct AsyncSavepoint {
   sess : AsyncSession
@@ -33,87 +49,103 @@ pub struct AsyncSavepoint {
   depth : Int32
   mut finished : Bool
 }
-pub async fn AsyncSavepoint::commit(Self) -> Unit raise @moondb.DbError
+pub async fn AsyncSavepoint::commit(Self) -> Unit raise @spec.DbError
 pub fn AsyncSavepoint::depth(Self) -> Int32
 pub fn AsyncSavepoint::name(Self) -> String
-pub async fn AsyncSavepoint::release(Self) -> Unit raise @moondb.DbError
-pub async fn AsyncSavepoint::rollback(Self) -> Unit raise @moondb.DbError
+pub async fn AsyncSavepoint::release(Self) -> Unit raise @spec.DbError
+pub async fn AsyncSavepoint::rollback(Self) -> Unit raise @spec.DbError
 
 pub struct AsyncSession {
-  driver : &@moondb.AsyncDriver
-  dialect : @query.Dialect
+  driver : &@spec.AsyncDriver
+  dialect : @spec.DialectSpec
   core : Core
 }
-pub async fn AsyncSession::add(Self, @query.Insert) -> @moondb.ExecResult raise @moondb.DbError
+pub async fn AsyncSession::add(Self, @query.Insert) -> @spec.ExecResult raise @spec.DbError
 pub fn[T] AsyncSession::add_all(Self, @schema.Model[T], Array[T]) -> Unit
 pub fn AsyncSession::add_interceptor(Self, &Interceptor) -> Unit
 pub fn[T] AsyncSession::add_record(Self, @schema.Model[T], T) -> Unit
-pub async fn[T] AsyncSession::all(Self, @schema.Model[T]) -> Array[T] raise @moondb.DbError
-pub async fn AsyncSession::begin(Self) -> Unit raise @moondb.DbError
-pub async fn AsyncSession::begin_nested(Self) -> AsyncSavepoint raise @moondb.DbError
-pub async fn AsyncSession::begin_with(Self, TxOptions) -> Unit raise @moondb.DbError
+pub async fn[T] AsyncSession::all(Self, @schema.Model[T]) -> Array[T] raise @spec.DbError
+pub async fn AsyncSession::begin(Self) -> Unit raise @spec.DbError
+pub async fn AsyncSession::begin_nested(Self) -> AsyncSavepoint raise @spec.DbError
+pub async fn AsyncSession::begin_with(Self, TxOptions) -> Unit raise @spec.DbError
+pub async fn[T] AsyncSession::bulk_insert(Self, @schema.Model[T], Array[T], batch_size? : Int32) -> Int64 raise @spec.DbError
 pub async fn AsyncSession::close(Self) -> Unit noraise
-pub async fn AsyncSession::commit(Self) -> Unit raise @moondb.DbError
-pub async fn[T] AsyncSession::create_table(Self, @schema.Model[T], if_not_exists? : Bool) -> @moondb.ExecResult raise @moondb.DbError
-pub fn[T] AsyncSession::delete_all(Self, @schema.Model[T], Array[T]) -> Unit raise @moondb.DbError
-pub fn[T] AsyncSession::delete_record(Self, @schema.Model[T], T) -> Unit raise @moondb.DbError
+pub async fn AsyncSession::commit(Self) -> Unit raise @spec.DbError
+pub async fn[T] AsyncSession::create_table(Self, @schema.Model[T], if_not_exists? : Bool) -> @spec.ExecResult raise @spec.DbError
+pub fn[T] AsyncSession::delete_all(Self, @schema.Model[T], Array[T]) -> Unit raise @spec.DbError
+pub fn[T] AsyncSession::delete_record(Self, @schema.Model[T], T) -> Unit raise @spec.DbError
 pub fn AsyncSession::deleted_count(Self) -> Int32
-pub fn AsyncSession::dialect(Self) -> @query.Dialect
+pub fn AsyncSession::dialect(Self) -> @spec.DialectSpec
 pub fn AsyncSession::dirty_count(Self) -> Int32
-pub async fn AsyncSession::execute(Self, String, Array[@moondb.Value]) -> @moondb.ExecResult raise @moondb.DbError
+pub async fn AsyncSession::execute(Self, String, Array[@spec.Value]) -> @spec.ExecResult raise @spec.DbError
 pub fn AsyncSession::expire_all(Self) -> Unit
 pub fn[T] AsyncSession::expunge(Self, @schema.Model[T], T) -> Unit
 pub fn AsyncSession::expunge_all(Self) -> Unit
-pub async fn AsyncSession::fetch(Self, @query.Select) -> Array[@moondb.Row] raise @moondb.DbError
-pub async fn[T] AsyncSession::fetch_as(Self, @schema.Model[T], @query.Select) -> Array[T] raise @moondb.DbError
-pub async fn AsyncSession::flush(Self) -> Unit raise @moondb.DbError
-pub async fn[T] AsyncSession::get(Self, @schema.Model[T], @moondb.Value) -> T? raise @moondb.DbError
-pub async fn[T] AsyncSession::get_by(Self, @schema.Model[T], Array[@moondb.Value]) -> T? raise @moondb.DbError
-pub async fn[T] AsyncSession::insert_record(Self, @schema.Model[T], T) -> @moondb.ExecResult raise @moondb.DbError
+pub async fn AsyncSession::fetch(Self, @query.Select) -> Array[@spec.Row] raise @spec.DbError
+pub async fn[T] AsyncSession::fetch_as(Self, @schema.Model[T], @query.Select) -> Array[T] raise @spec.DbError
+pub async fn AsyncSession::flush(Self) -> Unit raise @spec.DbError
+pub async fn[T] AsyncSession::get(Self, @schema.Model[T], @spec.Value) -> T? raise @spec.DbError
+pub async fn[T] AsyncSession::get_by(Self, @schema.Model[T], Array[@spec.Value]) -> T? raise @spec.DbError
+pub async fn[T] AsyncSession::insert_record(Self, @schema.Model[T], T) -> @spec.ExecResult raise @spec.DbError
 pub fn AsyncSession::listener_count(Self, HookEvent) -> Int32
-pub async fn[S, T] AsyncSession::load(Self, S, @schema.Relation[S, T], strategy? : @schema.LoadStrategy) -> Array[T] raise @moondb.DbError
-pub async fn[S, T] AsyncSession::load_batch(Self, Array[S], @schema.Relation[S, T], strategy? : @schema.LoadStrategy) -> Array[Array[T]] raise @moondb.DbError
-pub async fn[S, T] AsyncSession::load_many(Self, S, @schema.ManyToMany[S, T], strategy? : @schema.LoadStrategy) -> Array[T] raise @moondb.DbError
-pub async fn[S, T] AsyncSession::load_many_batch(Self, Array[S], @schema.ManyToMany[S, T], strategy? : @schema.LoadStrategy) -> Array[Array[T]] raise @moondb.DbError
-pub async fn[S, T] AsyncSession::load_one(Self, S, @schema.Relation[S, T], strategy? : @schema.LoadStrategy) -> T? raise @moondb.DbError
-pub async fn[S, T] AsyncSession::load_one_batch(Self, Array[S], @schema.Relation[S, T], strategy? : @schema.LoadStrategy) -> Array[T?] raise @moondb.DbError
+pub async fn[S, T] AsyncSession::load(Self, S, @schema.Relation[S, T], strategy? : @schema.LoadStrategy) -> Array[T] raise @spec.DbError
+pub async fn[S, T] AsyncSession::load_batch(Self, Array[S], @schema.Relation[S, T], strategy? : @schema.LoadStrategy, in_batch_size? : Int32) -> Array[Array[T]] raise @spec.DbError
+pub async fn[S, T] AsyncSession::load_many(Self, S, @schema.ManyToMany[S, T], strategy? : @schema.LoadStrategy) -> Array[T] raise @spec.DbError
+pub async fn[S, T] AsyncSession::load_many_batch(Self, Array[S], @schema.ManyToMany[S, T], strategy? : @schema.LoadStrategy) -> Array[Array[T]] raise @spec.DbError
+pub async fn[S, T] AsyncSession::load_one(Self, S, @schema.Relation[S, T], strategy? : @schema.LoadStrategy) -> T? raise @spec.DbError
+pub async fn[S, T] AsyncSession::load_one_batch(Self, Array[S], @schema.Relation[S, T], strategy? : @schema.LoadStrategy, in_batch_size? : Int32) -> Array[T?] raise @spec.DbError
 pub async fn[T] AsyncSession::merge(Self, @schema.Model[T], T) -> T
-pub async fn AsyncSession::modify(Self, @query.Update) -> @moondb.ExecResult raise @moondb.DbError
-pub async fn AsyncSession::modify_versioned(Self, @query.Update, what? : String) -> @moondb.ExecResult
-pub fn AsyncSession::new(&@moondb.AsyncDriver, dialect? : @query.Dialect) -> Self
+pub async fn AsyncSession::modify(Self, @query.Update) -> @spec.ExecResult raise @spec.DbError
+pub async fn AsyncSession::modify_versioned(Self, @query.Update, what? : String) -> @spec.ExecResult
+pub fn AsyncSession::new(&@spec.AsyncDriver, dialect? : @spec.DialectSpec?) -> Self
 pub fn AsyncSession::off_all(Self) -> Unit
-pub fn AsyncSession::on(Self, HookEvent, (HookContext) -> Unit raise @moondb.DbError) -> Unit
+pub fn AsyncSession::on(Self, HookEvent, (HookContext) -> Unit raise @spec.DbError) -> Unit
+pub async fn[T] AsyncSession::paginate_cursor(Self, @schema.Model[T], @query.Select, String, String, (T) -> @spec.Value, (T) -> @spec.Value, cursor? : PageCursor?, size? : Int32, desc? : Bool) -> CursorPage[T] raise @spec.DbError
+pub async fn[T] AsyncSession::paginate_offset(Self, @schema.Model[T], @query.Select, page? : Int32, size? : Int32, max_size? : Int32) -> Page[T] raise @spec.DbError
 pub fn AsyncSession::pending_count(Self) -> Int32
-pub async fn AsyncSession::query(Self, String, Array[@moondb.Value]) -> Array[@moondb.Row] raise @moondb.DbError
-pub async fn AsyncSession::query_stream(Self, String, Array[@moondb.Value]) -> &@moondb.AsyncCursor raise @moondb.DbError
+pub async fn AsyncSession::query(Self, String, Array[@spec.Value]) -> Array[@spec.Row] raise @spec.DbError
+pub async fn AsyncSession::query_stream(Self, String, Array[@spec.Value]) -> &@spec.AsyncCursor raise @spec.DbError
 pub async fn[T] AsyncSession::refresh(Self, @schema.Model[T], T) -> T
-pub async fn AsyncSession::release(Self, String) -> @moondb.ExecResult raise @moondb.DbError
-pub async fn AsyncSession::remove(Self, @query.Delete) -> @moondb.ExecResult raise @moondb.DbError
-pub async fn AsyncSession::rollback(Self) -> Unit raise @moondb.DbError
-pub async fn AsyncSession::rollback_to(Self, String) -> @moondb.ExecResult raise @moondb.DbError
-pub async fn AsyncSession::savepoint(Self, String) -> @moondb.ExecResult raise @moondb.DbError
+pub async fn AsyncSession::release(Self, String) -> @spec.ExecResult raise @spec.DbError
+pub async fn AsyncSession::remove(Self, @query.Delete) -> @spec.ExecResult raise @spec.DbError
+pub async fn AsyncSession::rollback(Self) -> Unit raise @spec.DbError
+pub async fn AsyncSession::rollback_to(Self, String) -> @spec.ExecResult raise @spec.DbError
+pub async fn AsyncSession::savepoint(Self, String) -> @spec.ExecResult raise @spec.DbError
 pub fn AsyncSession::savepoint_depth(Self) -> Int32
-pub async fn AsyncSession::scalar(Self, @query.Select) -> @moondb.Value? raise @moondb.DbError
-pub async fn AsyncSession::scalars(Self, @query.Select) -> Array[@moondb.Value] raise @moondb.DbError
-pub async fn AsyncSession::stream(Self, @query.Select) -> &@moondb.AsyncCursor raise @moondb.DbError
-pub async fn[T] AsyncSession::stream_as(Self, @schema.Model[T], @query.Select) -> AsyncRowStream[T] raise @moondb.DbError
-pub async fn AsyncSession::transaction(Self, async () -> Unit raise @moondb.DbError) -> Unit raise @moondb.DbError
-pub fn[T] AsyncSession::update_record(Self, @schema.Model[T], T) -> Unit raise @moondb.DbError
-pub async fn[D : @moondb.AsyncDriver, T] AsyncSession::with_pool(@apool.AsyncPool[D], async (Self) -> T raise @moondb.DbError, dialect? : @query.Dialect) -> T raise @moondb.DbError
+pub async fn AsyncSession::scalar(Self, @query.Select) -> @spec.Value? raise @spec.DbError
+pub async fn AsyncSession::scalars(Self, @query.Select) -> Array[@spec.Value] raise @spec.DbError
+pub fn AsyncSession::state(Self) -> SessionState
+pub async fn AsyncSession::stream(Self, @query.Select) -> &@spec.AsyncCursor raise @spec.DbError
+pub async fn[T] AsyncSession::stream_as(Self, @schema.Model[T], @query.Select) -> AsyncRowStream[T] raise @spec.DbError
+pub async fn AsyncSession::transaction(Self, async () -> Unit raise @spec.DbError) -> Unit raise @spec.DbError
+pub fn[T] AsyncSession::update_record(Self, @schema.Model[T], T) -> Unit raise @spec.DbError
+pub async fn[T] AsyncSession::update_versioned(Self, @schema.Model[T], T) -> @spec.ExecResult
+pub async fn[D : @spec.AsyncDriver, T] AsyncSession::with_pool(@apool.AsyncPool[D], async (Self) -> T raise @spec.DbError, dialect? : @spec.DialectSpec?) -> T raise @spec.DbError
+pub fn AsyncSession::with_tenant(Self, String) -> Self
+pub impl @moonsync.AsyncClosable for AsyncSession
 
 type Core
+pub fn Core::clear_poison(Self) -> Unit
+pub fn Core::ensure_usable(Self) -> Unit raise Refused
+pub fn Core::poison(Self) -> Unit
+
+pub(all) struct CursorPage[T] {
+  items : Array[T]
+  next_cursor : PageCursor?
+  has_more : Bool
+}
 
 pub struct HookContext {
   event : HookEvent
   table : String
-  mut columns : Array[(String, @moondb.Value)]
+  mut columns : Array[(String, @spec.Value)]
   mut sql : String
-  mut params : Array[@moondb.Value]
+  mut params : Array[@spec.Value]
 }
-pub fn HookContext::column(Self, String) -> @moondb.Value?
-pub fn HookContext::new(HookEvent, table? : String, columns? : Array[(String, @moondb.Value)]) -> Self
-pub fn HookContext::set_column(Self, String, @moondb.Value) -> Unit
-pub fn HookContext::set_columns(Self, Array[(String, @moondb.Value)]) -> Unit
+pub fn HookContext::column(Self, String) -> @spec.Value?
+pub fn HookContext::new(HookEvent, table? : String, columns? : Array[(String, @spec.Value)]) -> Self
+pub fn HookContext::set_column(Self, String, @spec.Value) -> Unit
+pub fn HookContext::set_columns(Self, Array[(String, @spec.Value)]) -> Unit
 
 #derive(Eq)
 pub(all) enum HookEvent {
@@ -143,12 +175,27 @@ pub fn IsolationLevel::equal(Self, Self) -> Bool
 pub fn IsolationLevel::keyword(Self) -> String
 pub fn IsolationLevel::not_equal(Self, Self) -> Bool
 
+pub(all) struct Page[T] {
+  items : Array[T]
+  total : Int64
+  page : Int32
+  size : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PageCursor {
+  token : String
+}
+pub fn PageCursor::equal(Self, Self) -> Bool
+pub fn PageCursor::not_equal(Self, Self) -> Bool
+pub fn PageCursor::to_repr(Self) -> @debug.Repr
+
 pub struct RowStream[T] {
-  cursor : &@moondb.Cursor
+  cursor : &@spec.Cursor
   model : @schema.Model[T]
 }
 pub fn[T] RowStream::close(Self[T]) -> Unit
-pub fn[T] RowStream::next(Self[T]) -> T? raise @moondb.DbError
+pub fn[T] RowStream::next(Self[T]) -> T? raise @spec.DbError
 
 pub struct Savepoint {
   sess : Session
@@ -156,86 +203,126 @@ pub struct Savepoint {
   depth : Int32
   mut finished : Bool
 }
-pub fn Savepoint::commit(Self) -> Unit raise @moondb.DbError
+pub fn Savepoint::commit(Self) -> Unit raise @spec.DbError
 pub fn Savepoint::depth(Self) -> Int32
 pub fn Savepoint::name(Self) -> String
-pub fn Savepoint::release(Self) -> Unit raise @moondb.DbError
-pub fn Savepoint::rollback(Self) -> Unit raise @moondb.DbError
+pub fn Savepoint::release(Self) -> Unit raise @spec.DbError
+pub fn Savepoint::rollback(Self) -> Unit raise @spec.DbError
 
 pub struct Session {
-  driver : &@moondb.Driver
-  dialect : @query.Dialect
+  driver : &@spec.Driver
+  dialect : @spec.DialectSpec
   core : Core
 }
-pub fn Session::add(Self, @query.Insert) -> @moondb.ExecResult raise @moondb.DbError
+pub fn Session::add(Self, @query.Insert) -> @spec.ExecResult raise @spec.DbError
 pub fn[T] Session::add_all(Self, @schema.Model[T], Array[T]) -> Unit
 pub fn Session::add_interceptor(Self, &Interceptor) -> Unit
 pub fn[T] Session::add_record(Self, @schema.Model[T], T) -> Unit
-pub fn[T] Session::all(Self, @schema.Model[T]) -> Array[T] raise @moondb.DbError
-pub fn Session::begin(Self) -> Unit raise @moondb.DbError
-pub fn Session::begin_nested(Self) -> Savepoint raise @moondb.DbError
-pub fn Session::begin_with(Self, TxOptions) -> Unit raise @moondb.DbError
+pub fn[T] Session::all(Self, @schema.Model[T]) -> Array[T] raise @spec.DbError
+pub fn[T] Session::apply_scopes(Self, @schema.Model[T], @query.Select) -> @query.Select
+pub fn Session::begin(Self) -> Unit raise @spec.DbError
+pub fn Session::begin_nested(Self) -> Savepoint raise @spec.DbError
+pub fn Session::begin_with(Self, TxOptions) -> Unit raise @spec.DbError
+pub fn[T] Session::bulk_insert(Self, @schema.Model[T], Array[T], batch_size? : Int32) -> Int64 raise @spec.DbError
 pub fn Session::close(Self) -> Unit
-pub fn Session::commit(Self) -> Unit raise @moondb.DbError
-pub fn[T] Session::create_table(Self, @schema.Model[T], if_not_exists? : Bool) -> @moondb.ExecResult raise @moondb.DbError
-pub fn[T] Session::delete_all(Self, @schema.Model[T], Array[T]) -> Unit raise @moondb.DbError
-pub fn[T] Session::delete_record(Self, @schema.Model[T], T) -> Unit raise @moondb.DbError
+pub fn Session::commit(Self) -> Unit raise @spec.DbError
+pub fn[T] Session::create_table(Self, @schema.Model[T], if_not_exists? : Bool) -> @spec.ExecResult raise @spec.DbError
+pub fn[T] Session::delete_all(Self, @schema.Model[T], Array[T]) -> Unit raise @spec.DbError
+pub fn[T] Session::delete_record(Self, @schema.Model[T], T) -> Unit raise @spec.DbError
 pub fn Session::deleted_count(Self) -> Int32
-pub fn Session::dialect(Self) -> @query.Dialect
+pub fn Session::dialect(Self) -> @spec.DialectSpec
 pub fn Session::dirty_count(Self) -> Int32
-pub fn Session::execute(Self, String, Array[@moondb.Value]) -> @moondb.ExecResult raise @moondb.DbError
+pub fn Session::execute(Self, String, Array[@spec.Value]) -> @spec.ExecResult raise @spec.DbError
 pub fn Session::expire_all(Self) -> Unit
 pub fn[T] Session::expunge(Self, @schema.Model[T], T) -> Unit
 pub fn Session::expunge_all(Self) -> Unit
-pub fn Session::fetch(Self, @query.Select) -> Array[@moondb.Row] raise @moondb.DbError
-pub fn[T] Session::fetch_as(Self, @schema.Model[T], @query.Select) -> Array[T] raise @moondb.DbError
-pub fn Session::flush(Self) -> Unit raise @moondb.DbError
-pub fn[T] Session::get(Self, @schema.Model[T], @moondb.Value) -> T? raise @moondb.DbError
-pub fn[T] Session::get_by(Self, @schema.Model[T], Array[@moondb.Value]) -> T? raise @moondb.DbError
-pub fn[T] Session::insert_record(Self, @schema.Model[T], T) -> @moondb.ExecResult raise @moondb.DbError
+pub fn Session::fetch(Self, @query.Select) -> Array[@spec.Row] raise @spec.DbError
+pub fn[T] Session::fetch_as(Self, @schema.Model[T], @query.Select) -> Array[T] raise @spec.DbError
+pub fn Session::flush(Self) -> Unit raise @spec.DbError
+pub fn[T] Session::force_delete_record(Self, @schema.Model[T], T) -> @spec.ExecResult raise @spec.DbError
+pub fn[T] Session::get(Self, @schema.Model[T], @spec.Value) -> T? raise @spec.DbError
+pub fn[T] Session::get_by(Self, @schema.Model[T], Array[@spec.Value]) -> T? raise @spec.DbError
+pub fn[T] Session::insert_record(Self, @schema.Model[T], T) -> @spec.ExecResult raise @spec.DbError
 pub fn Session::listener_count(Self, HookEvent) -> Int32
-pub fn[S, T] Session::load(Self, S, @schema.Relation[S, T], strategy? : @schema.LoadStrategy) -> Array[T] raise @moondb.DbError
-pub fn[S, T] Session::load_batch(Self, Array[S], @schema.Relation[S, T], strategy? : @schema.LoadStrategy) -> Array[Array[T]] raise @moondb.DbError
-pub fn[S, T] Session::load_many(Self, S, @schema.ManyToMany[S, T], strategy? : @schema.LoadStrategy) -> Array[T] raise @moondb.DbError
-pub fn[S, T] Session::load_many_batch(Self, Array[S], @schema.ManyToMany[S, T], strategy? : @schema.LoadStrategy) -> Array[Array[T]] raise @moondb.DbError
-pub fn[S, T] Session::load_one(Self, S, @schema.Relation[S, T], strategy? : @schema.LoadStrategy) -> T? raise @moondb.DbError
-pub fn[S, T] Session::load_one_batch(Self, Array[S], @schema.Relation[S, T], strategy? : @schema.LoadStrategy) -> Array[T?] raise @moondb.DbError
+pub fn[S, T] Session::load(Self, S, @schema.Relation[S, T], strategy? : @schema.LoadStrategy) -> Array[T] raise @spec.DbError
+pub fn[S, T] Session::load_batch(Self, Array[S], @schema.Relation[S, T], strategy? : @schema.LoadStrategy, in_batch_size? : Int32) -> Array[Array[T]] raise @spec.DbError
+pub fn[S, T] Session::load_many(Self, S, @schema.ManyToMany[S, T], strategy? : @schema.LoadStrategy) -> Array[T] raise @spec.DbError
+pub fn[S, T] Session::load_many_batch(Self, Array[S], @schema.ManyToMany[S, T], strategy? : @schema.LoadStrategy) -> Array[Array[T]] raise @spec.DbError
+pub fn[S, T] Session::load_one(Self, S, @schema.Relation[S, T], strategy? : @schema.LoadStrategy) -> T? raise @spec.DbError
+pub fn[S, T] Session::load_one_batch(Self, Array[S], @schema.Relation[S, T], strategy? : @schema.LoadStrategy, in_batch_size? : Int32) -> Array[T?] raise @spec.DbError
 pub fn[T] Session::merge(Self, @schema.Model[T], T) -> T raise
-pub fn Session::modify(Self, @query.Update) -> @moondb.ExecResult raise @moondb.DbError
-pub fn Session::modify_versioned(Self, @query.Update, what? : String) -> @moondb.ExecResult raise
-pub fn Session::new(&@moondb.Driver, dialect? : @query.Dialect) -> Self
+pub fn Session::modify(Self, @query.Update) -> @spec.ExecResult raise @spec.DbError
+pub fn Session::modify_versioned(Self, @query.Update, what? : String) -> @spec.ExecResult raise
+pub fn Session::new(&@spec.Driver, dialect? : @spec.DialectSpec?) -> Self
 pub fn Session::off_all(Self) -> Unit
-pub fn Session::on(Self, HookEvent, (HookContext) -> Unit raise @moondb.DbError) -> Unit
+pub fn Session::on(Self, HookEvent, (HookContext) -> Unit raise @spec.DbError) -> Unit
+pub fn[T] Session::only_trashed(Self, @schema.Model[T], stmt? : @query.Select?) -> Array[T] raise @spec.DbError
+pub fn[T] Session::paginate_cursor(Self, @schema.Model[T], @query.Select, String, String, (T) -> @spec.Value, (T) -> @spec.Value, cursor? : PageCursor?, size? : Int32, desc? : Bool) -> CursorPage[T] raise @spec.DbError
+pub fn[T] Session::paginate_offset(Self, @schema.Model[T], @query.Select, page? : Int32, size? : Int32, max_size? : Int32) -> Page[T] raise @spec.DbError
 pub fn Session::pending_count(Self) -> Int32
-pub fn Session::query(Self, String, Array[@moondb.Value]) -> Array[@moondb.Row] raise @moondb.DbError
-pub fn Session::query_stream(Self, String, Array[@moondb.Value]) -> &@moondb.Cursor raise @moondb.DbError
+pub fn Session::query(Self, String, Array[@spec.Value]) -> Array[@spec.Row] raise @spec.DbError
+pub fn Session::query_stream(Self, String, Array[@spec.Value]) -> &@spec.Cursor raise @spec.DbError
 pub fn[T] Session::refresh(Self, @schema.Model[T], T) -> T raise
-pub fn Session::release(Self, String) -> @moondb.ExecResult raise @moondb.DbError
-pub fn Session::remove(Self, @query.Delete) -> @moondb.ExecResult raise @moondb.DbError
-pub fn Session::rollback(Self) -> Unit raise @moondb.DbError
-pub fn Session::rollback_to(Self, String) -> @moondb.ExecResult raise @moondb.DbError
-pub fn Session::savepoint(Self, String) -> @moondb.ExecResult raise @moondb.DbError
+pub fn Session::release(Self, String) -> @spec.ExecResult raise @spec.DbError
+pub fn Session::remove(Self, @query.Delete) -> @spec.ExecResult raise @spec.DbError
+pub fn[T] Session::restore_record(Self, @schema.Model[T], T) -> @spec.ExecResult raise @spec.DbError
+pub fn Session::rollback(Self) -> Unit raise @spec.DbError
+pub fn Session::rollback_to(Self, String) -> @spec.ExecResult raise @spec.DbError
+pub fn Session::savepoint(Self, String) -> @spec.ExecResult raise @spec.DbError
 pub fn Session::savepoint_depth(Self) -> Int32
-pub fn Session::scalar(Self, @query.Select) -> @moondb.Value? raise @moondb.DbError
-pub fn Session::scalars(Self, @query.Select) -> Array[@moondb.Value] raise @moondb.DbError
-pub fn Session::stream(Self, @query.Select) -> &@moondb.Cursor raise @moondb.DbError
-pub fn[T] Session::stream_as(Self, @schema.Model[T], @query.Select) -> RowStream[T] raise @moondb.DbError
-pub fn Session::transaction(Self, () -> Unit raise @moondb.DbError) -> Unit raise @moondb.DbError
-pub fn[T] Session::update_record(Self, @schema.Model[T], T) -> Unit raise @moondb.DbError
-pub fn[D : @moondb.Driver, T] Session::with_pool(@pool.Pool[D], (Self) -> T raise, dialect? : @query.Dialect) -> T raise
+pub fn Session::scalar(Self, @query.Select) -> @spec.Value? raise @spec.DbError
+pub fn Session::scalars(Self, @query.Select) -> Array[@spec.Value] raise @spec.DbError
+pub fn[T] Session::soft_delete_record(Self, @schema.Model[T], T, timestamp? : String) -> @spec.ExecResult raise @spec.DbError
+pub fn Session::state(Self) -> SessionState
+pub fn Session::stream(Self, @query.Select) -> &@spec.Cursor raise @spec.DbError
+pub fn[T] Session::stream_as(Self, @schema.Model[T], @query.Select) -> RowStream[T] raise @spec.DbError
+pub fn Session::transaction(Self, () -> Unit raise @spec.DbError) -> Unit raise @spec.DbError
+pub fn[T] Session::update_record(Self, @schema.Model[T], T) -> Unit raise @spec.DbError
+pub fn[T] Session::update_versioned(Self, @schema.Model[T], T) -> @spec.ExecResult raise
+pub fn[D : @spec.Driver, T] Session::with_pool(@pool.Pool[D], (Self) -> T raise, dialect? : @spec.DialectSpec) -> T raise
+pub fn Session::with_scope(Self, &QueryScope) -> Self
+pub fn Session::with_tenant(Self, String) -> Self
+pub fn[T] Session::with_trashed(Self, @schema.Model[T], stmt? : @query.Select?) -> Array[T] raise @spec.DbError
+pub impl @moonsync.Closable for Session
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SessionState {
+  Active
+  Aborted
+  Closed
+}
+pub fn SessionState::equal(Self, Self) -> Bool
+pub fn SessionState::not_equal(Self, Self) -> Bool
+pub fn SessionState::to_repr(Self) -> @debug.Repr
+
+pub(all) struct SoftDeleteScope {
+  col : String
+  only_trashed : Bool
+}
+pub impl QueryScope for SoftDeleteScope
+
+pub(all) struct TenantScope {
+  col : String
+  tenant_id : String
+}
+pub impl QueryScope for TenantScope
 
 pub(all) struct TxOptions {
   isolation : IsolationLevel?
   read_only : Bool
 }
 pub fn TxOptions::default() -> Self
-pub fn TxOptions::to_sql(Self, @query.Dialect) -> Array[String]
+pub fn TxOptions::to_sql(Self, @spec.DialectSpec) -> Array[String]
 
 // Type aliases
 
 // Traits
 pub(open) trait Interceptor {
-  fn before_flush(Self, HookContext) -> Unit raise @moondb.DbError
-  fn after_flush(Self, HookContext) -> Unit raise @moondb.DbError
-  fn before_execute(Self, String, Array[@moondb.Value]) -> Unit raise @moondb.DbError
+  fn before_flush(Self, HookContext) -> Unit raise @spec.DbError
+  fn after_flush(Self, HookContext) -> Unit raise @spec.DbError
+  fn before_execute(Self, String, Array[@spec.Value]) -> Unit raise @spec.DbError
+}
+
+pub(open) trait QueryScope {
+  fn apply(Self, String, @query.Select) -> @query.Select
 }

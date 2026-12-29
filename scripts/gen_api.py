@@ -60,7 +60,7 @@ FOREIGN = (
 SKIP_PREFIXES = ("//", "package", "import", "derive(", "pub impl", "pub extend", ")", "}")
 
 DECL_RE = re.compile(
-    r"^\s*pub(?:\([^)]*\))?\s+"
+    r"^\s*pub(?:\([^)]*\))?\s+(?:async\s+)?"
     r"(struct|enum|trait|suberror|type|fn|const|let)\s*"
     r"(?:\[[^\]]*\]\s*)?"
     r"([A-Za-z_]\w*(?:::[A-Za-z_]\w*)?)"

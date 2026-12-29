@@ -1,7 +1,7 @@
 ///|
-/// `#orm.table` on a struct, with `#orm.index`, `#orm.has_many` and
-/// `#orm.belongs_to` beside it, and `#orm.column` or `#orm.skip` on its fields,
-/// turned into `T::model()` and one function per relation.
+/// `#orm.table` on a struct, with `#orm.index`, `#orm.rel`, `#orm.has_many`,
+/// `#orm.belongs_to`, `#orm.hook`, `#orm.version`, `#orm.soft_delete`,
+/// `#orm.tenant`, and `#orm.column`/`#orm.skip` on its fields.
 priv struct Orm {}
 
 ///|
@@ -38,10 +38,10 @@ let index_spec : @attr.Spec = @attr.Spec::new("orm.index")
   .many("column", Str)
   .optional("name", Str)
   .optional("unique", Bool)
+  .optional("where", Str)
+  .optional("using", Str)
 
 ///|
-/// A relation on a struct: `name` is the function it becomes, `target` the
-/// struct on the other side and `foreign_key` the column that links them.
 let has_many_spec : @attr.Spec = @attr.Spec::new("orm.has_many")
   .required("name", Str)
   .required("target", Str)
@@ -56,17 +56,39 @@ let belongs_to_spec : @attr.Spec = @attr.Spec::new("orm.belongs_to")
   .optional("key", Str)
 
 ///|
+let rel_spec : @attr.Spec = @attr.Spec::new("orm.rel")
+  .required("name", Str)
+  .required("kind", Str)
+  .required("target", Str)
+  .optional("foreign_key", Str)
+  .optional("key", Str)
+  .optional("through", Str)
+  .optional("cascade", Str)
+  .optional("load", Str)
+
+///|
+let hook_spec : @attr.Spec = @attr.Spec::new("orm.hook")
+  .required("event", Str)
+  .required("handler", Str)
+
+///|
 let skip_spec : @attr.Spec = @attr.Spec::new("orm.skip")
 
 ///|
-/// Where `attr` is written, as `file:line:column`.
+let version_spec : @attr.Spec = @attr.Spec::new("orm.version")
+
+///|
+let soft_delete_spec : @attr.Spec = @attr.Spec::new("orm.soft_delete")
+
+///|
+let tenant_spec : @attr.Spec = @attr.Spec::new("orm.tenant")
+
+///|
 fn at(attr : @attribute.Attribute, file : String) -> String {
   "\{file}:\{attr.loc.start.lnum}:\{attr.loc.start.column()}"
 }
 
 ///|
-/// The `#orm.*` attributes among `attrs`. One that does not parse is refused here
-/// rather than passed over, since `@attr.under` sees only those that parse.
 fn orm_attrs(
   attrs : @list.List[@attribute.Attribute],
   file : String,
@@ -99,19 +121,43 @@ fn args_flag(args : @attr.Args?, key : String) -> Bool {
 }
 
 ///|
-/// A field as the column it declares: its name, the `field(...)` call, and
-/// whether it asks for an index of its own. `None` for a skipped field.
-fn column(
+priv struct ParsedCol {
+  field_name : String
+  col_name : String
+  call : String
+  indexed : Bool
+  is_version : Bool
+  is_soft_delete : Bool
+  is_tenant : Bool
+}
+
+///|
+fn parse_column(
   field : @gen.Field,
   where_ : String,
   file : String,
-) -> (String, String, Bool)? raise {
+) -> ParsedCol? raise {
   let mut col = None
   let mut skip = None
+  let mut is_version = false
+  let mut is_soft_delete = false
+  let mut is_tenant = false
   for attr in orm_attrs(field.attrs, file) {
     match @attr.name_of(attr) {
       Some("orm.column") if col is None => col = Some(attr)
       Some("orm.skip") if skip is None => skip = Some(attr)
+      Some("orm.version") => {
+        ignore(version_spec.bind(attr))
+        is_version = true
+      }
+      Some("orm.soft_delete") => {
+        ignore(soft_delete_spec.bind(attr))
+        is_soft_delete = true
+      }
+      Some("orm.tenant") => {
+        ignore(tenant_spec.bind(attr))
+        is_tenant = true
+      }
       Some("orm.column" | "orm.skip" as name) =>
         fail("\{at(attr, file)}: `#\{name}` is written twice")
       Some(name) =>
@@ -150,7 +196,6 @@ fn column(
     )
   }
   let col_type = match args_str(args, "kind") {
-    // A call names a column type the program defines, for one it uses on several fields.
     Some(call) if call.has_suffix("()") => call
     Some(name) =>
       match column_named(name) {
@@ -241,182 +286,15 @@ fn column(
       "\{where_}: \{what}: a unique or primary key column is indexed already",
     )
   }
-  Some((name, "@moonorm.field(\{parts.join(", ")})", indexed))
-}
-
-///|
-/// What a model holds that another model's relation needs: its column names by
-/// field, and the fields of its primary key.
-priv struct Shape {
-  columns : Map[String, String]
-  keys : Array[String]
-}
-
-///|
-/// The model of one `#orm.table` struct: a private `let` holding it, so every
-/// call hands out the same descriptor and a session's identity map keeps its
-/// history, and `T::model()` returning it; then its indexes, and a function
-/// for each relation.
-fn model(
-  table : @attribute.Attribute,
-  extras : Array[@attribute.Attribute],
-  name : String,
-  fields : Array[@gen.Field],
-  public : Bool,
-  file : String,
-  shapes : Map[String, Shape],
-) -> String raise {
-  let where_ = at(table, file)
-  let args = table_spec.bind(table)
-  let table_name = args.str("name").unwrap_or(snake(name))
-  let calls = []
-  let reads = []
-  let indexes = []
-  let names : Map[String, Unit] = Map([])
-  for field in fields {
-    match column(field, where_, file) {
-      Some((column_name, call, indexed)) => {
-        if names.contains(column_name) {
-          fail("\{where_}: `\{name}` declares column `\{column_name}` twice")
-        }
-        names.set(column_name, ())
-        reads.push("\{field.name}: r.read(\{calls.length()})")
-        calls.push(call)
-        if indexed {
-          indexes.push("@moonorm.index([\{quoted(column_name)}])")
-        }
-      }
-      None => reads.push("\{field.name}: Default::default()")
-    }
-  }
-  if calls.is_empty() {
-    fail("\{where_}: `\{name}` declares no column")
-  }
-  let shape = shapes.get(name).unwrap()
-  let vis = if public { "pub " } else { "" }
-  let relations = []
-  for extra in extras {
-    let here = at(extra, file)
-    match @attr.name_of(extra) {
-      Some("orm.index") => {
-        let a = index_spec.bind(extra)
-        let columns = a.strs("column")
-        if columns.is_empty() {
-          fail("\{here}: `#orm.index` names at least one `column`")
-        }
-        for c in columns {
-          if !names.contains(c) {
-            fail("\{here}: `\{name}` has no column `\{c}`")
-          }
-        }
-        let parts = ["[\{columns.map(quoted).join(", ")}]"]
-        if a.str("name") is Some(n) {
-          parts.push("name=\{quoted(n)}")
-        }
-        if a.bool("unique") is Some(true) {
-          parts.push("unique=true")
-        }
-        indexes.push("@moonorm.index(\{parts.join(", ")})")
-      }
-      Some("orm.has_many") => {
-        let a = has_many_spec.bind(extra)
-        let target = a.str("target").unwrap()
-        let key = match a.str("key") {
-          Some(k) => k
-          None =>
-            match shape.keys {
-              [k] => k
-              _ =>
-                fail(
-                  "\{here}: `\{name}` has no single primary key; give `key=`",
-                )
-            }
-        }
-        if !shape.columns.contains(key) {
-          fail("\{here}: `\{name}` has no mapped field `\{key}`")
-        }
-        relations.push(
-          (
-            $|\{vis}fn \{name}::\{a.str("name").unwrap()}() -> @moonorm.Relation[\{name}, \{target}] {
-            $|  @moonorm.has_many(\{target}::model(), \{quoted(a.str("foreign_key").unwrap())}, h => h.\{key})
-            $|}
-          ),
-        )
-      }
-      Some("orm.belongs_to") => {
-        let a = belongs_to_spec.bind(extra)
-        let target = a.str("target").unwrap()
-        let field = a.str("foreign_key").unwrap()
-        if !shape.columns.contains(field) {
-          fail("\{here}: `\{name}` has no mapped field `\{field}`")
-        }
-        let key = match a.str("key") {
-          Some(k) => k
-          None =>
-            match shapes.get(target) {
-              Some({ keys: [k], columns, }) => columns.get(k).unwrap()
-              Some(_) =>
-                fail(
-                  "\{here}: `\{target}` has no single primary key; give `key=`",
-                )
-              None =>
-                fail("\{here}: `\{target}` is not annotated here; give `key=`")
-            }
-        }
-        relations.push(
-          (
-            $|\{vis}fn \{name}::\{a.str("name").unwrap()}() -> @moonorm.Relation[\{name}, \{target}] {
-            $|  @moonorm.belongs_to(\{target}::model(), \{quoted(key)}, h => h.\{field})
-            $|}
-          ),
-        )
-      }
-      _ => ()
-    }
-  }
-  let holder = snake(name) + "_model"
-  let index_arg = if indexes.is_empty() {
-    ""
-  } else {
-    "\n  indexes=[\{indexes.join(", ")}],"
-  }
-  let code =
-    $|let \{holder} : @moonorm.Model[\{name}] = @moonorm.Model::from_fields(
-    $|  \{quoted(table_name)},
-    $|  [\{calls.join(", ")}],
-    $|  r => { \{reads.join(", ")} },\{index_arg}
-    $|)
-    $|
-    $|\{vis}fn \{name}::model() -> @moonorm.Model[\{name}] {
-    $|  \{holder}
-    $|}
-  ([code] + relations).join("\n\n")
-}
-
-///|
-/// The shape of a struct's model as far as relations need it: each mapped
-/// field's column name, and the fields of its primary key.
-fn shape_of(fields : Array[@gen.Field], file : String) -> Shape raise {
-  let columns = Map([])
-  let keys = []
-  for field in fields {
-    let attrs = orm_attrs(field.attrs, file)
-    if attrs.iter().any(a => @attr.name_of(a) is Some("orm.skip")) {
-      continue
-    }
-    let mut column_name = field.name
-    for a in attrs {
-      if @attr.name_of(a) is Some("orm.column") {
-        let args = column_spec.bind(a)
-        column_name = args.str("name").unwrap_or(field.name)
-        if args.bool("primary_key") is Some(true) {
-          keys.push(field.name)
-        }
-      }
-    }
-    columns[field.name] = column_name
-  }
-  { columns, keys, }
+  Some({
+    field_name: field.name,
+    col_name: name,
+    call: "@moonorm.field(\{parts.join(", ")})",
+    indexed,
+    is_version,
+    is_soft_delete,
+    is_tenant,
+  })
 }
 
 ///|
@@ -440,8 +318,13 @@ impl @gen.Generator for Orm with fn generate(_, decls) {
         for attr in all {
           match @attr.name_of(attr) {
             Some("orm.table") => found.push(attr)
-            Some("orm.index" | "orm.has_many" | "orm.belongs_to") =>
-              extras.push(attr)
+            Some(
+              "orm.index"
+              | "orm.has_many"
+              | "orm.belongs_to"
+              | "orm.rel"
+              | "orm.hook",
+            ) => extras.push(attr)
             Some(n) =>
               fail(
                 "\{at(attr, file)}: `#\{n}` is not a moonorm struct annotation",
@@ -455,7 +338,7 @@ impl @gen.Generator for Orm with fn generate(_, decls) {
         match found {
           [table] =>
             models.push(
-              model(table, extras, name, fields, public, file, shapes),
+              emit_model(table, extras, name, fields, public, file, shapes),
             )
           [_, second, ..] =>
             fail("\{at(second, file)}: `#orm.table` is written twice")

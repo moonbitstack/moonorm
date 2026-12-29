@@ -35,7 +35,7 @@ let team_model : @moonorm.Model[Team] = @moonorm.Model::new(
     @moonorm.column("name", TextType, nullable=false),
   ],
   r => { id: r.int(0), name: r.text(1), },
-  t => [("id", @moondb.Int(t.id)), ("name", @moondb.Text(t.name))],
+  t => [("id", @moondb.Value::Int(t.id)), ("name", @moondb.Value::Text(t.name))],
 )
 
 ///|
@@ -49,9 +49,9 @@ let hero_model : @moonorm.Model[Hero] = @moonorm.Model::new(
   r => { id: r.int(0), name: r.text(1), team_id: r.int(2), },
   h => {
     [
-      ("id", @moondb.Int(h.id)),
-      ("name", @moondb.Text(h.name)),
-      ("team_id", @moondb.Int(h.team_id)),
+      ("id", @moondb.Value::Int(h.id)),
+      ("name", @moondb.Value::Text(h.name)),
+      ("team_id", @moondb.Value::Int(h.team_id)),
     ]
   },
 )
@@ -64,7 +64,9 @@ let tag_model : @moonorm.Model[Tag] = @moonorm.Model::new(
     @moonorm.column("label", TextType, nullable=false),
   ],
   r => { id: r.int(0), label: r.text(1), },
-  t => [("id", @moondb.Int(t.id)), ("label", @moondb.Text(t.label))],
+  t => {
+    [("id", @moondb.Value::Int(t.id)), ("label", @moondb.Value::Text(t.label))]
+  },
 )
 
 ///|
@@ -75,6 +77,8 @@ fn render(v : @moondb.Value) -> String {
     Int(n) => "Int(\{n})"
     Int64(n) => "Int64(\{n})"
     Double(d) => "Double(\{d})"
+    Float(f) => f.to_double().to_string()
+    Vector(vs) => "[" + vs.length().to_string() + "d]"
     Text(s) => "Text(\"\{s}\")"
     Blob(b) => "Blob(\{b.length()} bytes)"
     Time(s) => "Time(\"\{s}\")"
@@ -140,18 +144,28 @@ impl @moondb.Driver for Rows with fn close(_self : Rows) -> Unit {
 fn hero_row(id : Int32, name : String, team_id : Int32) -> @moondb.Row {
   {
     columns: ["id", "name", "team_id"],
-    values: [@moondb.Int(id), @moondb.Text(name), @moondb.Int(team_id)],
+    values: [
+      @moondb.Value::Int(id),
+      @moondb.Value::Text(name),
+      @moondb.Value::Int(team_id),
+    ],
   }
 }
 
 ///|
 fn team_row(id : Int32, name : String) -> @moondb.Row {
-  { columns: ["id", "name"], values: [@moondb.Int(id), @moondb.Text(name)], }
+  {
+    columns: ["id", "name"],
+    values: [@moondb.Value::Int(id), @moondb.Value::Text(name)],
+  }
 }
 
 ///|
 fn tag_row(id : Int32, label : String) -> @moondb.Row {
-  { columns: ["id", "label"], values: [@moondb.Int(id), @moondb.Text(label)], }
+  {
+    columns: ["id", "label"],
+    values: [@moondb.Value::Int(id), @moondb.Value::Text(label)],
+  }
 }
 
 ///|
@@ -162,7 +176,7 @@ fn main {
 
   // 1:N — a team to its heroes, matched by heroes.team_id.
   let children = @moonorm.has_many(hero_model, "team_id", (t : Team) => {
-    @moondb.Int(t.id)
+    @moondb.Value::Int(t.id)
   })
   let (hsql, hparams) = children.query(team1).build()
   println("-- has_many query (team -> heroes)")
@@ -172,7 +186,7 @@ fn main {
 
   // N:1 — a hero to its single team, matched by teams.id.
   let parent = @moonorm.belongs_to(team_model, "id", (h : Hero) => {
-    @moondb.Int(h.team_id)
+    @moondb.Value::Int(h.team_id)
   })
   let (psql, pparams) = parent.query(hero1).build()
   println("")
@@ -195,7 +209,7 @@ fn main {
     source_fk="hero_id",
     target_fk="tag_id",
     target_key="id",
-    source_key=(h : Hero) => @moondb.Int(h.id),
+    source_key=(h : Hero) => @moondb.Value::Int(h.id),
   )
   let (msql, mparams) = tagged.query(hero1).build()
   println("")

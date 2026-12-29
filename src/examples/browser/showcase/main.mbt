@@ -51,12 +51,12 @@ fn user() -> @moonorm.Model[User] {
         (
           "id",
           match x.id {
-            Some(v) => @moondb.Int64(v)
-            None => @moondb.Null
+            Some(v) => @moondb.Value::Int64(v)
+            None => @moondb.Value::Null
           },
         ),
-        ("name", @moondb.Text(x.name)),
-        ("email", @moondb.Text(x.email)),
+        ("name", @moondb.Value::Text(x.name)),
+        ("email", @moondb.Value::Text(x.email)),
       ]
     },
   )
@@ -102,28 +102,28 @@ fn account() -> @moonorm.Model[Account] {
         (
           "id",
           match x.id {
-            Some(v) => @moondb.Int64(v)
-            None => @moondb.Null
+            Some(v) => @moondb.Value::Int64(v)
+            None => @moondb.Value::Null
           },
         ),
-        ("email", @moondb.Text(x.email)),
-        ("balance", @moondb.Double(x.balance)),
-        ("team_id", @moondb.Int64(x.team_id)),
-        ("status", @moondb.Text(x.status)),
-        ("level", @moondb.Int(x.level)),
+        ("email", @moondb.Value::Text(x.email)),
+        ("balance", @moondb.Value::Double(x.balance)),
+        ("team_id", @moondb.Value::Int64(x.team_id)),
+        ("status", @moondb.Value::Text(x.status)),
+        ("level", @moondb.Value::Int(x.level)),
       ]
     },
   )
 }
 
-// d: 0 = Sqlite, 1 = Postgres, 2 = Mysql
+// d: 0 = @moonorm.sqlite_spec, 1 = @moonorm.postgres_spec, 2 = @moonorm.mysql_spec
 
 ///|
-fn dialect_of(d : Int32) -> @query.Dialect {
+fn dialect_of(d : Int32) -> @query.DialectSpec {
   match d {
-    1 => @query.Postgres
-    2 => @query.Mysql
-    _ => @query.Sqlite
+    1 => @query.postgres_spec
+    2 => @query.mysql_spec
+    _ => @query.sqlite_spec
   }
 }
 
@@ -168,7 +168,7 @@ pub fn demo_ddl(d : Int32) -> String {
 pub fn demo_query(use_where : Bool, use_limit : Bool) -> String {
   let mut q = account().select()
   if use_where {
-    q = q.eq("email", @moondb.Text("ada@x.io"))
+    q = q.eq("email", @moondb.Value::Text("ada@x.io"))
   }
   if use_limit {
     q = q.limit(10)

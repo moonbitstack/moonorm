@@ -2,7 +2,7 @@
 package "moonbitstack/moonorm"
 
 import {
-  "moonbitstack/moondb",
+  "moonbitstack/moondb/spec",
   "moonbitstack/moonmodel",
   "moonbitstack/moonorm/engine",
   "moonbitstack/moonorm/migrate",
@@ -16,19 +16,27 @@ pub fn add_column(String, @schema.Column) -> @migrate.Op
 
 pub fn add_foreign_key(String, String, Array[String], String, Array[String], on_delete? : String, on_update? : String) -> @migrate.Op
 
+pub fn advisory_lock_sql(@spec.DialectSpec, lock_name? : String, lock_id? : Int64) -> String?
+
+pub fn advisory_unlock_sql(@spec.DialectSpec, lock_name? : String, lock_id? : Int64) -> String?
+
 pub fn alter_column(String, String, new_name? : String, col_type? : @schema.ColumnType, nullable? : Bool, default? : String, drop_default? : Bool) -> @migrate.Op
 
-pub fn autogenerate(Array[@schema.TableSpec], Array[@schema.TableSpec], dialect? : @query.Dialect) -> Array[@migrate.Op]
+pub fn autogenerate(Array[@schema.TableSpec], Array[@schema.TableSpec], dialect? : @spec.DialectSpec) -> Array[@migrate.Op]
 
-pub fn autogenerate_changes(Array[@schema.TableSpec], Array[@schema.TableSpec], dialect? : @query.Dialect) -> Array[@migrate.Change]
+pub fn autogenerate_changes(Array[@schema.TableSpec], Array[@schema.TableSpec], dialect? : @spec.DialectSpec) -> Array[@migrate.Change]
 
-pub fn autogenerate_revision(id~ : String, parents? : Array[String], name~ : String, Array[@schema.TableSpec], Array[@schema.TableSpec], dialect? : @query.Dialect) -> @migrate.Revision
+pub fn autogenerate_revision(id~ : String, parents? : Array[String], name~ : String, Array[@schema.TableSpec], Array[@schema.TableSpec], dialect? : @spec.DialectSpec) -> @migrate.Revision
 
-pub fn[S, T, V : @moondb.ToValue] belongs_to(@schema.Model[T], String, (S) -> V) -> @schema.Relation[S, T]
+pub fn[S, T, V : @spec.ToValue] belongs_to(@schema.Model[T], String, (S) -> V) -> @schema.Relation[S, T]
 
 pub fn case_(Array[(String, String)], else_? : String) -> String
 
 pub fn cast(String, String) -> String
+
+pub let clickhouse_spec : @spec.DialectSpec
+
+pub let cockroach_spec : @spec.DialectSpec
 
 pub fn[T, V : @schema.TypeCodec] codec_field(String, @schema.ColumnType, (T) -> V, primary_key? : Bool, autoincrement? : Bool, nullable? : Bool, unique? : Bool, default? : String, checks? : Array[String], references? : (String, String), on_delete? : String, on_update? : String) -> @schema.Field[T]
 
@@ -42,11 +50,15 @@ pub fn create_table(String, Array[@schema.Column], if_not_exists? : Bool) -> @mi
 
 pub fn custom_column_type(sqlite~ : String, postgres~ : String, mysql~ : String) -> @schema.CustomColumnType
 
-pub fn[V : @schema.TypeCodec] decode_value(@moondb.Value) -> V raise @moondb.DbError
+pub fn decode_cursor(@session.PageCursor) -> (@spec.Value, @spec.Value)?
+
+pub fn[V : @schema.TypeCodec] decode_value(@spec.Value) -> V raise @spec.DbError
 
 pub fn delete(String) -> @query.Delete
 
-pub fn diff_schema(Array[@schema.Column], Array[@schema.Column], dialect? : @query.Dialect) -> Array[@migrate.ColumnDiff]
+pub fn diff_schema(Array[@schema.Column], Array[@schema.Column], dialect? : @spec.DialectSpec) -> Array[@migrate.ColumnDiff]
+
+pub fn dirty_columns(Array[(String, @spec.Value)], Array[(String, @spec.Value)], Array[String]) -> Array[(String, @spec.Value)]
 
 pub fn drop_column(String, String) -> @migrate.Op
 
@@ -56,31 +68,49 @@ pub fn drop_index(String, table? : String, if_exists? : Bool) -> @migrate.Op
 
 pub fn drop_table(String, if_exists? : Bool) -> @migrate.Op
 
+pub let duckdb_spec : @spec.DialectSpec
+
+pub fn encode_cursor(@spec.Value, @spec.Value) -> @session.PageCursor
+
 pub fn execute(String) -> @migrate.Op
 
-pub fn[T, V : @moondb.ToValue] field(String, @schema.ColumnType, (T) -> V, primary_key? : Bool, autoincrement? : Bool, nullable? : Bool, unique? : Bool, default? : String, checks? : Array[String], references? : (String, String), on_delete? : String, on_update? : String) -> @schema.Field[T]
+pub fn[T, V : @spec.ToValue] field(String, @schema.ColumnType, (T) -> V, primary_key? : Bool, autoincrement? : Bool, nullable? : Bool, unique? : Bool, default? : String, checks? : Array[String], references? : (String, String), on_delete? : String, on_update? : String) -> @schema.Field[T]
 
 pub fn func(String, Array[String]) -> String
 
-pub fn[S, T, V : @moondb.ToValue] has_many(@schema.Model[T], String, (S) -> V) -> @schema.Relation[S, T]
+pub fn[S, T, V : @spec.ToValue] has_many(@schema.Model[T], String, (S) -> V) -> @schema.Relation[S, T]
 
-pub fn[T] hybrid(String, String, (T) -> @moondb.Value) -> @query.Hybrid[T]
+pub fn[T] hybrid(String, String, (T) -> @spec.Value) -> @query.Hybrid[T]
 
 pub let identity_naming : @schema.Identity
 
-pub fn index(Array[String], name? : String, unique? : Bool) -> @schema.Index
+pub fn index(Array[String], name? : String, unique? : Bool, where_? : String?, expr? : String?, using_? : String?) -> @schema.Index
 
 pub fn index_ddl(String, String, Array[String], unique? : Bool) -> String
 
-pub fn indexes_of_rows(Array[@moondb.Row]) -> Array[@migrate.ReflectedIndex] raise @moondb.DbError
+pub fn indexes_of_rows(Array[@spec.Row]) -> Array[@migrate.ReflectedIndex] raise @spec.DbError
 
 pub fn insert(String) -> @query.Insert
 
-pub fn[S, T, V : @moondb.ToValue] many_to_many(@schema.Model[T], junction~ : String, source_fk~ : String, target_fk~ : String, target_key~ : String, source_key~ : (S) -> V) -> @schema.ManyToMany[S, T]
+pub fn json_contains(String, String, dialect? : @spec.DialectSpec) -> (String, Array[@spec.Value])
 
-pub fn mysql_columns_query(String) -> String raise @moondb.DbError
+pub fn json_get(String, String, dialect? : @spec.DialectSpec) -> (String, Array[@spec.Value])
+
+pub fn json_has_key(String, String, dialect? : @spec.DialectSpec) -> (String, Array[@spec.Value])
+
+pub fn json_path(String, Array[String], dialect? : @spec.DialectSpec) -> (String, Array[@spec.Value])
+
+pub fn json_set(String, Array[String], String, dialect? : @spec.DialectSpec) -> (String, Array[@spec.Value])
+
+pub fn json_text(String, String, dialect? : @spec.DialectSpec) -> (String, Array[@spec.Value])
+
+pub fn[S, T, V : @spec.ToValue] many_to_many(@schema.Model[T], junction~ : String, source_fk~ : String, target_fk~ : String, target_key~ : String, source_key~ : (S) -> V) -> @schema.ManyToMany[S, T]
+
+pub fn mysql_columns_query(String) -> String raise @spec.DbError
 
 pub fn mysql_indexes_query() -> String
+
+pub let mysql_spec : @spec.DialectSpec
 
 pub fn mysql_tables_query() -> String
 
@@ -90,21 +120,27 @@ pub fn postgres_columns_query() -> String
 
 pub fn postgres_indexes_query() -> String
 
+pub let postgres_spec : @spec.DialectSpec
+
 pub fn postgres_tables_query() -> String
+
+pub fn quote_ident(@spec.DialectSpec, String) -> String
 
 pub fn rebuild_table(String, Array[@schema.Column], Array[String]) -> @migrate.Op
 
-pub fn reflect_columns(Array[@moondb.Row]) -> Array[@schema.Column] raise @moondb.DbError
+pub fn reflect_columns(Array[@spec.Row]) -> Array[@schema.Column] raise @spec.DbError
 
-pub fn reflect_columns_mysql(Array[@moondb.Row]) -> Array[@schema.Column] raise @moondb.DbError
+pub fn reflect_columns_mysql(Array[@spec.Row]) -> Array[@schema.Column] raise @spec.DbError
 
-pub fn reflect_columns_pg(Array[@moondb.Row]) -> Array[@schema.Column] raise @moondb.DbError
+pub fn reflect_columns_pg(Array[@spec.Row]) -> Array[@schema.Column] raise @spec.DbError
 
-pub fn reflect_schema(&@moondb.Driver, @query.Dialect) -> @schema.Schema raise @moondb.DbError
+pub fn reflect_schema(&@spec.Driver, @spec.DialectSpec) -> @schema.Schema raise @spec.DbError
 
-pub fn reflect_table(&@moondb.Driver, String) -> Array[@schema.Column] raise @moondb.DbError
+pub async fn reflect_schema_async(&@spec.AsyncDriver, @spec.DialectSpec) -> @schema.Schema raise @spec.DbError
 
-pub fn reflect_table_for(&@moondb.Driver, String, @query.Dialect) -> Array[@schema.Column] raise @moondb.DbError
+pub fn reflect_table(&@spec.Driver, String) -> Array[@schema.Column] raise @spec.DbError
+
+pub fn reflect_table_for(&@spec.Driver, String, @spec.DialectSpec) -> Array[@schema.Column] raise @spec.DbError
 
 pub fn regexp_matches(String, String) -> Bool raise
 
@@ -114,29 +150,53 @@ pub fn rename_table(String, String) -> @migrate.Op
 
 pub fn revision_bases(Array[@migrate.Revision]) -> Array[String]
 
+pub fn revision_checksum(@migrate.Revision, dialect? : @spec.DialectSpec) -> String
+
 pub fn revision_heads(Array[@migrate.Revision]) -> Array[String]
 
-pub fn revisions_table_sql(String) -> String raise @moondb.DbError
+pub fn revisions_table_sql(String) -> String raise @spec.DbError
+
+pub fn rewrite_placeholders(String, @spec.DialectSpec) -> String
+
+pub fn seek_select(@query.Select, String, String, cursor? : @session.PageCursor?, desc? : Bool, size? : Int32) -> @query.Select
 
 pub fn[S : @query.AsSource] select(S) -> @query.Select
 
 pub let snake_case : @schema.SnakeCase
 
-pub fn sqlite_columns_query(String) -> String raise @moondb.DbError
+pub fn soft_delete_scope(col? : String, only_trashed? : Bool) -> @session.SoftDeleteScope
 
-pub fn sqlite_index_info_query(String) -> String raise @moondb.DbError
+pub fn sqlite_columns_query(String) -> String raise @spec.DbError
 
-pub fn sqlite_index_list_query(String) -> String raise @moondb.DbError
+pub fn sqlite_index_info_query(String) -> String raise @spec.DbError
+
+pub fn sqlite_index_list_query(String) -> String raise @spec.DbError
+
+pub let sqlite_spec : @spec.DialectSpec
 
 pub fn sqlite_tables_query() -> String
 
-pub fn table_names_of(Array[@moondb.Row]) -> Array[String] raise @moondb.DbError
+pub let sqlserver_spec : @spec.DialectSpec
+
+pub fn table_names_of(Array[@spec.Row]) -> Array[String] raise @spec.DbError
 
 pub fn table_of_model(@moonmodel.Model, table_name? : String, naming? : &@schema.NamingStrategy) -> @schema.TableSpec
+
+pub fn tenant_scope(String, col? : String) -> @session.TenantScope
+
+pub let tidb_spec : @spec.DialectSpec
 
 pub fn update(String) -> @query.Update
 
 pub fn user_type(sqlite~ : String, postgres~ : String, mysql~ : String) -> @schema.ColumnType
+
+pub fn vector_distance(String, FixedArray[Float], metric? : @query.DistanceMetric, dialect? : @spec.DialectSpec) -> (String, Array[@spec.Value])
+
+pub fn vector_literal(FixedArray[Float]) -> String
+
+pub fn window_frame(@query.FrameUnit, @query.FrameBound, @query.FrameBound, exclude? : @query.FrameExclude?) -> @query.WindowFrame
+
+pub fn window_spec(partition_by? : Array[String], order_by? : Array[(String, @query.Order)], frame? : @query.WindowFrame?, base? : String?) -> @query.WindowSpec
 
 // Errors
 
@@ -157,11 +217,17 @@ pub using @migrate {type ColumnDiff}
 
 pub using @schema {type ColumnType}
 
+pub using @query {type CteHint}
+
+pub using @session {type CursorPage}
+
 pub using @schema {type CustomColumnType}
 
 pub using @query {type Delete}
 
-pub using @query {type Dialect}
+pub using @spec {type DialectSpec}
+
+pub using @query {type DistanceMetric}
 
 pub using @engine {type Dsn}
 
@@ -170,6 +236,14 @@ pub using @engine {type DsnError}
 pub using @engine {type Engine}
 
 pub using @schema {type Field}
+
+pub using @query {type FrameBound}
+
+pub using @query {type FrameExclude}
+
+pub using @query {type FrameUnit}
+
+pub using @query {type GroupClause}
 
 pub using @migrate {type HistoryEntry}
 
@@ -207,6 +281,14 @@ pub using @migrate {type Op}
 
 pub using @query {type Order}
 
+pub using @engine {type OrmConfig}
+
+pub using @session {type Page}
+
+pub using @session {type PageCursor}
+
+pub using @spec {type PlaceholderStyle}
+
 pub using @query {type Predicate}
 
 pub using @migrate {type ReflectedIndex}
@@ -227,7 +309,11 @@ pub using @query {type Select}
 
 pub using @session {type Session}
 
+pub using @session {type SessionState}
+
 pub using @schema {type SnakeCase}
+
+pub using @session {type SoftDeleteScope}
 
 pub using @query {type Source}
 
@@ -239,21 +325,29 @@ pub using @query {type Table}
 
 pub using @schema {type TableSpec}
 
+pub using @session {type TenantScope}
+
 pub using @session {type TxOptions}
 
 pub using @query {type Update}
 
-pub using @moondb {type Value}
+pub using @spec {type Value}
+
+pub using @query {type WindowFrame}
+
+pub using @query {type WindowSpec}
 
 pub using @query {trait AsSource}
 
-pub using @moondb {trait FromValue}
+pub using @spec {trait FromValue}
 
 pub using @session {trait Interceptor}
 
 pub using @schema {trait NamingStrategy}
 
-pub using @moondb {trait ToValue}
+pub using @session {trait QueryScope}
+
+pub using @spec {trait ToValue}
 
 pub using @schema {trait TypeCodec}
 

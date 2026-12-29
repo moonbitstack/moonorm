@@ -2,8 +2,10 @@
 package "moonbitstack/moonorm/engine"
 
 import {
-  "moonbitstack/moondb",
-  "moonbitstack/moonorm/query",
+  "moonbitlang/core/debug",
+  "moonbitstack/moondb/apool",
+  "moonbitstack/moondb/pool",
+  "moonbitstack/moondb/spec",
   "moonbitstack/moonorm/session",
 }
 
@@ -22,7 +24,7 @@ pub impl Show for DsnError
 pub(all) struct Dsn {
   scheme : String
   driver : String
-  dialect : @query.Dialect
+  dialect : @spec.DialectSpec
   user : String?
   password : String?
   host : String?
@@ -34,12 +36,30 @@ pub(all) struct Dsn {
 pub struct Engine {
   dsn : Dsn
 }
-pub fn Engine::dialect(Self) -> @query.Dialect
+pub fn[D] Engine::async_pool(Self, async () -> D raise @spec.DbError, max_size? : Int32, pre_ping? : Bool) -> @apool.AsyncPool[D] raise @spec.DbError
+pub fn Engine::async_session(Self, &@spec.AsyncDriver) -> @session.AsyncSession
+pub fn Engine::dialect(Self) -> @spec.DialectSpec
 pub fn Engine::driver(Self) -> String
 pub fn Engine::dsn(Self) -> Dsn
 pub fn Engine::from_dsn(Dsn) -> Self
 pub fn Engine::new(String) -> Self raise DsnError
-pub fn Engine::session(Self, &@moondb.Driver) -> @session.Session
+pub fn[D] Engine::pool(Self, () -> D raise @spec.DbError, max_size? : Int32, pre_ping? : Bool) -> @pool.Pool[D] raise @spec.DbError
+pub fn Engine::session(Self, &@spec.Driver) -> @session.Session
+
+#derive(Eq, @debug.Debug)
+pub(all) struct OrmConfig {
+  default_page_size : Int32
+  max_page_size : Int32
+  in_batch_size : Int32
+  echo_sql : Bool
+  lock_timeout_ms : Int32
+}
+pub fn OrmConfig::default() -> Self
+pub fn OrmConfig::equal(Self, Self) -> Bool
+pub fn OrmConfig::merge(Self, default_page_size? : Int32?, max_page_size? : Int32?, in_batch_size? : Int32?, echo_sql? : Bool?, lock_timeout_ms? : Int32?) -> Self
+pub fn OrmConfig::not_equal(Self, Self) -> Bool
+pub fn OrmConfig::production() -> Self
+pub fn OrmConfig::to_repr(Self) -> @debug.Repr
 
 // Type aliases
 

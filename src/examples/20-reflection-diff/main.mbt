@@ -1,8 +1,8 @@
 ///|
 /// Schema reflection & diff — the read/compare half of Alembic-style autogenerate.
-/// `reflect_columns` parses SQLite `PRAGMA table_info` rows into `Column`s;
+/// `reflect_columns` parses @moonorm.sqlite_spec `PRAGMA table_info` rows into `Column`s;
 /// `reflect_columns_pg` / `reflect_columns_mysql` do the same for PostgreSQL
-/// `information_schema.columns` and MySQL `SHOW COLUMNS`; `reflect_table` /
+/// `information_schema.columns` and @moonorm.mysql_spec `SHOW COLUMNS`; `reflect_table` /
 /// `reflect_table_for` run that parser off a live driver. `diff_schema` compares a
 /// model's declared columns against the reflected ones (`Added` / `Removed` /
 /// `TypeChanged`), and `index_ddl` renders a secondary index. The reflection rows are
@@ -24,6 +24,9 @@ fn type_name(t : @moonorm.ColumnType) -> String {
     TimeType => "time"
     UuidType => "uuid"
     JsonType => "json"
+    JsonbType => "jsonb"
+    VectorType(d) => "vector(\{d})"
+    ArrayType(e) => type_name(e) + "[]"
     UserType(c) => c.sqlite
   }
 }
@@ -95,12 +98,12 @@ fn pragma_row(
   {
     columns: ["cid", "name", "type", "notnull", "dflt_value", "pk"],
     values: [
-      @moondb.Int(cid),
-      @moondb.Text(name),
-      @moondb.Text(ty),
-      @moondb.Int(notnull),
-      @moondb.Null,
-      @moondb.Int(pk),
+      @moondb.Value::Int(cid),
+      @moondb.Value::Text(name),
+      @moondb.Value::Text(ty),
+      @moondb.Value::Int(notnull),
+      @moondb.Value::Null,
+      @moondb.Value::Int(pk),
     ],
   }
 }
@@ -110,7 +113,11 @@ fn pragma_row(
 fn pg_row(name : String, ty : String, nullable : String) -> @moondb.Row {
   {
     columns: ["column_name", "data_type", "is_nullable"],
-    values: [@moondb.Text(name), @moondb.Text(ty), @moondb.Text(nullable)],
+    values: [
+      @moondb.Value::Text(name),
+      @moondb.Value::Text(ty),
+      @moondb.Value::Text(nullable),
+    ],
   }
 }
 
@@ -126,19 +133,19 @@ fn mysql_row(
   {
     columns: ["Field", "Type", "Null", "Key", "Default", "Extra"],
     values: [
-      @moondb.Text(field),
-      @moondb.Text(ty),
-      @moondb.Text(nullv),
-      @moondb.Text(key),
-      @moondb.Null,
-      @moondb.Text(extra),
+      @moondb.Value::Text(field),
+      @moondb.Value::Text(ty),
+      @moondb.Value::Text(nullv),
+      @moondb.Value::Text(key),
+      @moondb.Value::Null,
+      @moondb.Value::Text(extra),
     ],
   }
 }
 
 ///|
 fn show() -> Unit raise @moondb.DbError {
-  // Reflect a SQLite table off its PRAGMA rows.
+  // Reflect a @moonorm.sqlite_spec table off its PRAGMA rows.
   let reflected = @moonorm.reflect_columns([
     pragma_row(0, "id", "INTEGER", 1, 1),
     pragma_row(1, "name", "TEXT", 1, 0),
@@ -175,12 +182,12 @@ fn show() -> Unit raise @moondb.DbError {
   for c in @moonorm.reflect_table(drv, "tags") {
     println("  \{c.name}: \{type_name(c.col_type)}")
   }
-  println("-- reflect_table_for(Sqlite)")
-  for c in @moonorm.reflect_table_for(drv, "tags", Sqlite) {
+  println("-- reflect_table_for(@moonorm.sqlite_spec)")
+  for c in @moonorm.reflect_table_for(drv, "tags", @moonorm.sqlite_spec) {
     println("  \{c.name}")
   }
 
-  // PostgreSQL and MySQL reflection parsers.
+  // PostgreSQL and @moonorm.mysql_spec reflection parsers.
   println("")
   println("-- reflect_columns_pg")
   for

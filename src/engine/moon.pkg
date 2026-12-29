@@ -1,7 +1,9 @@
-// The engine: a connection string selects the driver and the dialect a session
-// renders for.
+// The engine: a connection string selects the driver, pool, and dialect spec.
 import {
   "moonbitstack/moonorm/query",
   "moonbitstack/moonorm/session",
   "moonbitstack/moondb",
+  "moonbitstack/moondb/pool",
+  "moonbitstack/moondb/apool",
+  "moonbitstack/moonknob",
 }

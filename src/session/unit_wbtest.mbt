@@ -166,7 +166,7 @@ test "unit of work: a model without a declared primary key cannot be addressed" 
     sess.get(logs, Int(1)) |> ignore
     ""
   } catch {
-    @moondb.QueryError(m) => m
+    @moondb.DbError::QueryError(m) => m
     other => raise other
   }
   assert_eq(rejected, "logs declares no primary key")
@@ -202,7 +202,7 @@ test "identity: a composite key round-trips through get_by" {
     sess.get(grants, Int(7)) |> ignore
     ""
   } catch {
-    @moondb.QueryError(m) => m
+    @moondb.DbError::QueryError(m) => m
     other => raise other
   }
   assert_eq(rejected, "grants has a 2-column primary key, given 1")

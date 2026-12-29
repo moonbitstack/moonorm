@@ -171,8 +171,8 @@ pub fn reference_ddl() -> Array[String] {
   [
     "DROP TABLE IF EXISTS article",
     "DROP TABLE IF EXISTS account",
-    reference_account_model().create_table_sql_for(Sqlite),
-    reference_article_model().create_table_sql_for(Sqlite),
+    reference_account_model().create_table_sql_for(@query.sqlite_spec),
+    reference_article_model().create_table_sql_for(@query.sqlite_spec),
     @schema.create_index_sql("ix_article_account_id", "article", ["account_id"]),
   ]
 }

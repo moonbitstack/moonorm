@@ -12,6 +12,8 @@ fn render(v : @moondb.Value) -> String {
     Int(n) => "Int(\{n})"
     Int64(n) => "Int64(\{n})"
     Double(d) => "Double(\{d})"
+    Float(f) => f.to_double().to_string()
+    Vector(vs) => "[" + vs.length().to_string() + "d]"
     Text(s) => "Text(\"\{s}\")"
     Blob(b) => "Blob(\{b.length()} bytes)"
     Time(s) => "Time(\"\{s}\")"
@@ -38,10 +40,10 @@ fn main {
   // UNION ALL keeps duplicates; the trailing ORDER BY / LIMIT apply to the compound.
   let active = @moonorm.select("users")
     .column("id")
-    .eq("active", @moondb.Bool(true))
+    .eq("active", @moondb.Value::Bool(true))
   let staff = @moonorm.select("staff")
     .column("id")
-    .where_("role", "=", @moondb.Text("qwq"))
+    .where_("role", "=", @moondb.Value::Text("qwq"))
   let (usql, uparams) = active
     .union_all(staff)
     .order_by("id", Asc)
@@ -57,12 +59,12 @@ fn main {
   let paid = fn() {
     @moonorm.select("orders")
     .column("user_id")
-    .eq("status", @moondb.Text("paid"))
+    .eq("status", @moondb.Value::Text("paid"))
   }
   let shipped = fn() {
     @moonorm.select("orders")
     .column("user_id")
-    .eq("status", @moondb.Text("shipped"))
+    .eq("status", @moondb.Value::Text("shipped"))
   }
   let (isql, iparams) = paid().intersect(shipped()).build()
   println("")

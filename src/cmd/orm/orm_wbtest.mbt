@@ -230,11 +230,11 @@ test "mistakes are reported where they are written" {
       (
         #|#orm.table
         #|struct S {
-        #|  when : Instant
+        #|  when : CustomFoo
         #|}
       ),
     ).contains(
-      "models.mbt:1:1: field `when`: `Instant` has no default column type",
+      "models.mbt:1:1: field `when`: `CustomFoo` has no default column type",
     ),
   )
   assert_true(

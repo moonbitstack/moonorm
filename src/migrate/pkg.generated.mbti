@@ -2,8 +2,7 @@
 package "moonbitstack/moonorm/migrate"
 
 import {
-  "moonbitstack/moondb",
-  "moonbitstack/moonorm/query",
+  "moonbitstack/moondb/spec",
   "moonbitstack/moonorm/schema",
   "moonbitstack/moonorm/session",
 }
@@ -13,19 +12,23 @@ pub fn add_column(String, @schema.Column) -> Op
 
 pub fn add_foreign_key(String, String, Array[String], String, Array[String], on_delete? : String, on_update? : String) -> Op
 
+pub fn advisory_lock_sql(@spec.DialectSpec, lock_name? : String, lock_id? : Int64) -> String?
+
+pub fn advisory_unlock_sql(@spec.DialectSpec, lock_name? : String, lock_id? : Int64) -> String?
+
 pub fn alter_column(String, String, new_name? : String, col_type? : @schema.ColumnType, nullable? : Bool, default? : String, drop_default? : Bool) -> Op
 
-pub fn autogenerate(Array[@schema.TableSpec], Array[@schema.TableSpec], dialect? : @query.Dialect) -> Array[Op]
+pub fn autogenerate(Array[@schema.TableSpec], Array[@schema.TableSpec], dialect? : @spec.DialectSpec) -> Array[Op]
 
-pub fn autogenerate_changes(Array[@schema.TableSpec], Array[@schema.TableSpec], dialect? : @query.Dialect) -> Array[Change]
+pub fn autogenerate_changes(Array[@schema.TableSpec], Array[@schema.TableSpec], dialect? : @spec.DialectSpec) -> Array[Change]
 
-pub fn autogenerate_revision(id~ : String, parents? : Array[String], name~ : String, Array[@schema.TableSpec], Array[@schema.TableSpec], dialect? : @query.Dialect) -> Revision
+pub fn autogenerate_revision(id~ : String, parents? : Array[String], name~ : String, Array[@schema.TableSpec], Array[@schema.TableSpec], dialect? : @spec.DialectSpec) -> Revision
 
 pub fn create_index(String, String, Array[String], unique? : Bool, if_not_exists? : Bool) -> Op
 
 pub fn create_table(String, Array[@schema.Column], if_not_exists? : Bool) -> Op
 
-pub fn diff_schema(Array[@schema.Column], Array[@schema.Column], dialect? : @query.Dialect) -> Array[ColumnDiff]
+pub fn diff_schema(Array[@schema.Column], Array[@schema.Column], dialect? : @spec.DialectSpec) -> Array[ColumnDiff]
 
 pub fn drop_column(String, String) -> Op
 
@@ -39,9 +42,9 @@ pub fn execute(String) -> Op
 
 pub fn index_ddl(String, String, Array[String], unique? : Bool) -> String
 
-pub fn indexes_of_rows(Array[@moondb.Row]) -> Array[ReflectedIndex] raise @moondb.DbError
+pub fn indexes_of_rows(Array[@spec.Row]) -> Array[ReflectedIndex] raise @spec.DbError
 
-pub fn mysql_columns_query(String) -> String raise @moondb.DbError
+pub fn mysql_columns_query(String) -> String raise @spec.DbError
 
 pub fn mysql_indexes_query() -> String
 
@@ -55,17 +58,19 @@ pub fn postgres_tables_query() -> String
 
 pub fn rebuild_table(String, Array[@schema.Column], Array[String]) -> Op
 
-pub fn reflect_columns(Array[@moondb.Row]) -> Array[@schema.Column] raise @moondb.DbError
+pub fn reflect_columns(Array[@spec.Row]) -> Array[@schema.Column] raise @spec.DbError
 
-pub fn reflect_columns_mysql(Array[@moondb.Row]) -> Array[@schema.Column] raise @moondb.DbError
+pub fn reflect_columns_mysql(Array[@spec.Row]) -> Array[@schema.Column] raise @spec.DbError
 
-pub fn reflect_columns_pg(Array[@moondb.Row]) -> Array[@schema.Column] raise @moondb.DbError
+pub fn reflect_columns_pg(Array[@spec.Row]) -> Array[@schema.Column] raise @spec.DbError
 
-pub fn reflect_schema(&@moondb.Driver, @query.Dialect) -> @schema.Schema raise @moondb.DbError
+pub fn reflect_schema(&@spec.Driver, @spec.DialectSpec) -> @schema.Schema raise @spec.DbError
 
-pub fn reflect_table(&@moondb.Driver, String) -> Array[@schema.Column] raise @moondb.DbError
+pub async fn reflect_schema_async(&@spec.AsyncDriver, @spec.DialectSpec) -> @schema.Schema raise @spec.DbError
 
-pub fn reflect_table_for(&@moondb.Driver, String, @query.Dialect) -> Array[@schema.Column] raise @moondb.DbError
+pub fn reflect_table(&@spec.Driver, String) -> Array[@schema.Column] raise @spec.DbError
+
+pub fn reflect_table_for(&@spec.Driver, String, @spec.DialectSpec) -> Array[@schema.Column] raise @spec.DbError
 
 pub fn rename_column(String, String, String) -> Op
 
@@ -73,19 +78,21 @@ pub fn rename_table(String, String) -> Op
 
 pub fn revision_bases(Array[Revision]) -> Array[String]
 
+pub fn revision_checksum(Revision, dialect? : @spec.DialectSpec) -> String
+
 pub fn revision_heads(Array[Revision]) -> Array[String]
 
-pub fn revisions_table_sql(String) -> String raise @moondb.DbError
+pub fn revisions_table_sql(String) -> String raise @spec.DbError
 
-pub fn sqlite_columns_query(String) -> String raise @moondb.DbError
+pub fn sqlite_columns_query(String) -> String raise @spec.DbError
 
-pub fn sqlite_index_info_query(String) -> String raise @moondb.DbError
+pub fn sqlite_index_info_query(String) -> String raise @spec.DbError
 
-pub fn sqlite_index_list_query(String) -> String raise @moondb.DbError
+pub fn sqlite_index_list_query(String) -> String raise @spec.DbError
 
 pub fn sqlite_tables_query() -> String
 
-pub fn table_names_of(Array[@moondb.Row]) -> Array[String] raise @moondb.DbError
+pub fn table_names_of(Array[@spec.Row]) -> Array[String] raise @spec.DbError
 
 // Errors
 
@@ -122,21 +129,28 @@ pub struct Migrator {
   table : String
   revisions_table : String
 }
-pub fn Migrator::applied_revisions(Self, @session.Session, Array[Revision]) -> Array[String] raise @moondb.DbError
-pub fn Migrator::applied_versions(Self, @session.Session) -> Array[Int32] raise @moondb.DbError
-pub fn Migrator::current_version(Self, @session.Session) -> Int32 raise @moondb.DbError
-pub fn Migrator::down_to(Self, @session.Session, Array[Migration], Int32) -> Int32 raise @moondb.DbError
-pub fn Migrator::downgrade(Self, @session.Session, Array[Revision], target? : String) -> Array[String] raise @moondb.DbError
-pub fn Migrator::downgrade_sql(Self, Array[Revision], Array[String], target? : String, dialect? : @query.Dialect) -> Array[Step] raise @moondb.DbError
-pub fn Migrator::ensure_revisions_table(Self, @session.Session) -> Unit raise @moondb.DbError
-pub fn Migrator::ensure_table(Self, @session.Session) -> Unit raise @moondb.DbError
-pub fn Migrator::heads(Self, @session.Session, Array[Revision]) -> Array[String] raise @moondb.DbError
-pub fn Migrator::history(Self, @session.Session, Array[Revision]) -> Array[HistoryEntry] raise @moondb.DbError
-pub fn Migrator::new(table? : String, revisions_table? : String) -> Self raise @moondb.DbError
-pub fn Migrator::stamp(Self, @session.Session, Array[Revision], target? : String) -> Unit raise @moondb.DbError
-pub fn Migrator::up(Self, @session.Session, Array[Migration]) -> Int32 raise @moondb.DbError
-pub fn Migrator::upgrade(Self, @session.Session, Array[Revision], target? : String) -> Array[String] raise @moondb.DbError
-pub fn Migrator::upgrade_sql(Self, Array[Revision], Array[String], target? : String, dialect? : @query.Dialect) -> Array[Step] raise @moondb.DbError
+pub fn Migrator::applied_revisions(Self, @session.Session, Array[Revision]) -> Array[String] raise @spec.DbError
+pub async fn Migrator::applied_revisions_async(Self, @session.AsyncSession, Array[Revision]) -> Array[String] raise @spec.DbError
+pub fn Migrator::applied_versions(Self, @session.Session) -> Array[Int32] raise @spec.DbError
+pub fn Migrator::current_version(Self, @session.Session) -> Int32 raise @spec.DbError
+pub fn Migrator::down_to(Self, @session.Session, Array[Migration], Int32) -> Int32 raise @spec.DbError
+pub fn Migrator::downgrade(Self, @session.Session, Array[Revision], target? : String) -> Array[String] raise @spec.DbError
+pub async fn Migrator::downgrade_async(Self, @session.AsyncSession, Array[Revision], target? : String, lock_name? : String) -> Array[String] raise @spec.DbError
+pub fn Migrator::downgrade_sql(Self, Array[Revision], Array[String], target? : String, dialect? : @spec.DialectSpec) -> Array[Step] raise @spec.DbError
+pub fn Migrator::ensure_revisions_table(Self, @session.Session) -> Unit raise @spec.DbError
+pub async fn Migrator::ensure_revisions_table_async(Self, @session.AsyncSession) -> Unit raise @spec.DbError
+pub fn Migrator::ensure_table(Self, @session.Session) -> Unit raise @spec.DbError
+pub fn Migrator::heads(Self, @session.Session, Array[Revision]) -> Array[String] raise @spec.DbError
+pub fn Migrator::history(Self, @session.Session, Array[Revision]) -> Array[HistoryEntry] raise @spec.DbError
+pub async fn Migrator::history_async(Self, @session.AsyncSession, Array[Revision]) -> Array[HistoryEntry] raise @spec.DbError
+pub fn Migrator::new(table? : String, revisions_table? : String) -> Self raise @spec.DbError
+pub fn Migrator::stamp(Self, @session.Session, Array[Revision], target? : String) -> Unit raise @spec.DbError
+pub async fn Migrator::stamp_async(Self, @session.AsyncSession, Array[Revision], target? : String) -> Unit raise @spec.DbError
+pub fn Migrator::up(Self, @session.Session, Array[Migration]) -> Int32 raise @spec.DbError
+pub fn Migrator::upgrade(Self, @session.Session, Array[Revision], target? : String) -> Array[String] raise @spec.DbError
+pub async fn Migrator::upgrade_async(Self, @session.AsyncSession, Array[Revision], target? : String, lock_name? : String) -> Array[String] raise @spec.DbError
+pub fn Migrator::upgrade_sql(Self, Array[Revision], Array[String], target? : String, dialect? : @spec.DialectSpec) -> Array[Step] raise @spec.DbError
+pub fn Migrator::verify_checksums(Self, @session.Session, Array[Revision]) -> Unit raise
 
 pub(all) enum Op {
   CreateTable(name~ : String, columns~ : Array[@schema.Column], if_not_exists~ : Bool)
@@ -154,7 +168,7 @@ pub(all) enum Op {
   Execute(sql~ : String)
 }
 pub fn Op::table(Self) -> String
-pub fn Op::to_sql(Self, @query.Dialect) -> Array[String] raise @moondb.DbError
+pub fn Op::to_sql(Self, @spec.DialectSpec) -> Array[String] raise @spec.DbError
 
 pub(all) struct ReflectedIndex {
   table : String
@@ -171,20 +185,20 @@ pub(all) struct Revision {
   down : Array[Op]
 }
 pub fn Revision::ancestors(Array[Self], String) -> Array[String]
-pub fn Revision::check(Array[Self]) -> Unit raise @moondb.DbError
-pub fn Revision::doomed(Array[Self], Array[String], String) -> Array[String] raise @moondb.DbError
+pub fn Revision::check(Array[Self]) -> Unit raise @spec.DbError
+pub fn Revision::doomed(Array[Self], Array[String], String) -> Array[String] raise @spec.DbError
 pub fn Revision::find(Array[Self], String) -> Self?
-pub fn Revision::history(Array[Self], Array[String]) -> Array[HistoryEntry] raise @moondb.DbError
+pub fn Revision::history(Array[Self], Array[String]) -> Array[HistoryEntry] raise @spec.DbError
 pub fn Revision::is_base(Self) -> Bool
 pub fn Revision::new(id~ : String, parents? : Array[String], name~ : String, up~ : Array[Op], down~ : Array[Op]) -> Self
-pub fn Revision::order(Array[Self]) -> Array[String] raise @moondb.DbError
+pub fn Revision::order(Array[Self]) -> Array[String] raise @spec.DbError
 pub fn Revision::parent(Self) -> String?
-pub fn Revision::pending(Array[Self], Array[String], String) -> Array[String] raise @moondb.DbError
-pub fn Revision::resolve(Array[Self], String) -> Array[String] raise @moondb.DbError
+pub fn Revision::pending(Array[Self], Array[String], String) -> Array[String] raise @spec.DbError
+pub fn Revision::resolve(Array[Self], String) -> Array[String] raise @spec.DbError
 
 pub(all) struct Statement {
   sql : String
-  params : Array[@moondb.Value]
+  params : Array[@spec.Value]
 }
 
 pub(all) struct Step {

@@ -75,20 +75,17 @@ pub fn Savepoint::rollback(self : Savepoint) -> Unit raise @moondb.DbError {
 /// lasts exactly one transaction and needs nothing.
 fn TxOptions::restore_sql(
   self : TxOptions,
-  dialect : @query.Dialect,
+  dialect : @query.DialectSpec,
 ) -> Array[String] {
   let out : Array[String] = []
-  match dialect {
-    Sqlite => {
-      if self.read_only {
-        out.push("PRAGMA query_only = 0")
-      }
-      match self.isolation {
-        Some(ReadUncommitted) => out.push("PRAGMA read_uncommitted = 0")
-        _ => ()
-      }
+  if @query.is_sqlite(dialect) {
+    if self.read_only {
+      out.push("PRAGMA query_only = 0")
     }
-    _ => ()
+    match self.isolation {
+      Some(ReadUncommitted) => out.push("PRAGMA read_uncommitted = 0")
+      _ => ()
+    }
   }
   out
 }
@@ -144,28 +141,25 @@ pub fn TxOptions::default() -> TxOptions {
 /// defaults already satisfy the options.
 pub fn TxOptions::to_sql(
   self : TxOptions,
-  dialect : @query.Dialect,
+  dialect : @query.DialectSpec,
 ) -> Array[String] {
   let out : Array[String] = []
-  match dialect {
-    Sqlite => {
-      match self.isolation {
-        Some(ReadUncommitted) => out.push("PRAGMA read_uncommitted = 1")
-        _ => ()
-      }
-      if self.read_only {
-        out.push("PRAGMA query_only = 1")
-      }
+  if @query.is_sqlite(dialect) {
+    match self.isolation {
+      Some(ReadUncommitted) => out.push("PRAGMA read_uncommitted = 1")
+      _ => ()
     }
-    _ => {
-      match self.isolation {
-        Some(level) =>
-          out.push("SET TRANSACTION ISOLATION LEVEL " + level.keyword())
-        None => ()
-      }
-      if self.read_only {
-        out.push("SET TRANSACTION READ ONLY")
-      }
+    if self.read_only {
+      out.push("PRAGMA query_only = 1")
+    }
+  } else {
+    match self.isolation {
+      Some(level) =>
+        out.push("SET TRANSACTION ISOLATION LEVEL " + level.keyword())
+      None => ()
+    }
+    if self.read_only {
+      out.push("SET TRANSACTION READ ONLY")
     }
   }
   out

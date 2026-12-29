@@ -133,7 +133,11 @@ pub extend TrackerDriver with @moondb.Driver::{
 fn pg_row(name : String, ty : String, nullable : String) -> @moondb.Row {
   {
     columns: ["column_name", "data_type", "is_nullable"],
-    values: [@moondb.Text(name), @moondb.Text(ty), @moondb.Text(nullable)],
+    values: [
+      @moondb.Value::Text(name),
+      @moondb.Value::Text(ty),
+      @moondb.Value::Text(nullable),
+    ],
   }
 }
 
@@ -148,12 +152,12 @@ fn my_row(
   {
     columns: ["Field", "Type", "Null", "Key", "Default", "Extra"],
     values: [
-      @moondb.Text(field),
-      @moondb.Text(ty),
-      @moondb.Text(null_),
-      @moondb.Text(key),
-      @moondb.Text(""),
-      @moondb.Text(extra),
+      @moondb.Value::Text(field),
+      @moondb.Value::Text(ty),
+      @moondb.Value::Text(null_),
+      @moondb.Value::Text(key),
+      @moondb.Value::Text(""),
+      @moondb.Value::Text(extra),
     ],
   }
 }
@@ -171,12 +175,12 @@ fn pragma_row(
   {
     columns: ["cid", "name", "type", "notnull", "dflt_value", "pk"],
     values: [
-      @moondb.Int(cid),
-      @moondb.Text(name),
-      @moondb.Text(ty),
-      @moondb.Int(notnull),
-      @moondb.Text(""),
-      @moondb.Int(pk),
+      @moondb.Value::Int(cid),
+      @moondb.Value::Text(name),
+      @moondb.Value::Text(ty),
+      @moondb.Value::Int(notnull),
+      @moondb.Value::Text(""),
+      @moondb.Value::Int(pk),
     ],
   }
 }
@@ -307,7 +311,7 @@ test "migrator: a non-identifier table name is refused before any SQL runs" {
     Migrator::new(table="mig; DROP TABLE users") |> ignore
     false
   } catch {
-    @moondb.QueryError(_) => true
+    @moondb.DbError::QueryError(_) => true
     _ => false
   }
   assert_eq(refused, true)
@@ -326,7 +330,7 @@ test "reflect_columns_pg parses information_schema.columns" {
   assert_eq(cols[0].nullable, false)
   assert_eq(cols[0].col_type == IntType, true)
   assert_eq(cols[1].col_type == BoolType, true)
-  assert_eq(cols[2].col_type == JsonType, true)
+  assert_eq(cols[2].col_type == JsonbType, true)
   assert_eq(cols[3].col_type == DateTimeType, true)
 }
 
@@ -365,7 +369,7 @@ test "reflect_columns parses PRAGMA table_info into declared columns" {
 }
 
 ///|
-test "reflection maps bigint to BigIntType on PostgreSQL and MySQL" {
+test "reflection maps bigint to BigIntType on PostgreSQL and @query.mysql_spec" {
   let pg = reflect_columns_pg([
     pg_row("id", "bigint", "NO"),
     pg_row("n", "integer", "NO"),
@@ -385,8 +389,11 @@ test "diff_schema compares as the dialect writes types when one is given" {
   let declared = [@schema.column("id", BigIntType, primary_key=true)]
   let reflected = [@schema.column("id", IntType, primary_key=true)]
   assert_eq(diff_schema(declared, reflected).length(), 1)
-  assert_eq(diff_schema(declared, reflected, dialect=Sqlite).length(), 0)
-  let d = diff_schema(declared, reflected, dialect=Postgres)
+  assert_eq(
+    diff_schema(declared, reflected, dialect=@query.sqlite_spec).length(),
+    0,
+  )
+  let d = diff_schema(declared, reflected, dialect=@query.postgres_spec)
   assert_eq(d.length(), 1)
   assert_eq(d[0] == TypeChanged(name="id", from=IntType, to=BigIntType), true)
 }

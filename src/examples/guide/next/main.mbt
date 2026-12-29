@@ -31,7 +31,7 @@ fn hook_an_insert(sess : @moonorm.Session) -> Unit {
   // --8<-- [start:hooks]
   sess.on(@session.BeforeInsert, ctx => {
     // A creation stamp: the row is mutable here, and what is left behind is written.
-    ctx.set_column("updated_by", @moondb.Text("import"))
+    ctx.set_column("updated_by", @moondb.Value::Text("import"))
   })
   sess.on(@session.AfterInsert, ctx => println(ctx.sql))
   // --8<-- [end:hooks]
@@ -46,7 +46,7 @@ priv struct Person {
 ///|
 fn full_name() -> @query.Hybrid[Person] {
   @query.hybrid("full_name", "{t}.first || ' ' || {t}.last", p => {
-    @moondb.Text(p.first + " " + p.last)
+    @moondb.Value::Text(p.first + " " + p.last)
   })
 }
 
@@ -54,7 +54,7 @@ fn full_name() -> @query.Hybrid[Person] {
 fn filter_by_hybrid() -> String raise @moondb.DbError {
   // --8<-- [start:hybrid]
   let statement = @moonorm.select("people")
-    .where_hybrid(full_name(), "=", @moondb.Text("Ada Lovelace"))
+    .where_hybrid(full_name(), "=", @moondb.Value::Text("Ada Lovelace"))
     .build()
   // The same definition, read off a record instead of by the database.
   let person : Person = { first: "Ada", last: "Lovelace", }
@@ -123,7 +123,7 @@ fn plan_revisions() -> String raise @moondb.DbError {
     revisions,
     [],
     target="head",
-    dialect=@query.Postgres,
+    dialect=@query.postgres_spec,
   )
   for step in plan {
     for statement in step.statements {

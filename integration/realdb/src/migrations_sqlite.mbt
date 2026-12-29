@@ -7,7 +7,7 @@
 /// The schema a snapshot records, with the runner's bookkeeping table left out.
 fn schema_text(schema : @schema.Schema) -> String {
   let tables = schema.tables.filter(t => t.name != "moonorm_revisions")
-  @schema.Schema::new(tables).snapshot(@query.Sqlite)
+  @schema.Schema::new(tables).snapshot(@query.sqlite_spec)
 }
 
 ///|
@@ -85,7 +85,7 @@ test "migrations round-trip on a real SQLite database" {
     let applied = migrator.upgrade(sess, revisions)
     assert_eq(applied, ["0001", "0002", "0003", "0004"])
     let after_upgrade = schema_text(
-      @migrate.reflect_schema(driver, @query.Sqlite),
+      @migrate.reflect_schema(driver, @query.sqlite_spec),
     )
     assert_eq(after_upgrade.contains("table heroes"), true)
     assert_eq(after_upgrade.contains("column strength INTEGER"), true)
@@ -94,21 +94,25 @@ test "migrations round-trip on a real SQLite database" {
     // Down to base, then up again: the same structure comes back.
     let undone = migrator.downgrade(sess, revisions, target="base")
     assert_eq(undone, ["0004", "0003", "0002", "0001"])
-    let at_base = schema_text(@migrate.reflect_schema(driver, @query.Sqlite))
+    let at_base = schema_text(
+      @migrate.reflect_schema(driver, @query.sqlite_spec),
+    )
     assert_eq(at_base.contains("table heroes"), false)
     let reapplied = migrator.upgrade(sess, revisions)
     assert_eq(reapplied, ["0001", "0002", "0003", "0004"])
     let after_second = schema_text(
-      @migrate.reflect_schema(driver, @query.Sqlite),
+      @migrate.reflect_schema(driver, @query.sqlite_spec),
     )
     assert_eq(after_second, after_upgrade)
     // Part of the way back, then forward again from that point.
     migrator.downgrade(sess, revisions, target="0002") |> ignore
-    let at_two = schema_text(@migrate.reflect_schema(driver, @query.Sqlite))
+    let at_two = schema_text(
+      @migrate.reflect_schema(driver, @query.sqlite_spec),
+    )
     assert_eq(at_two.contains("column team_id"), false)
     assert_eq(migrator.upgrade(sess, revisions), ["0003", "0004"])
     assert_eq(
-      schema_text(@migrate.reflect_schema(driver, @query.Sqlite)),
+      schema_text(@migrate.reflect_schema(driver, @query.sqlite_spec)),
       after_upgrade,
     )
     // The history knows where it is, and stamping back does not touch the schema.

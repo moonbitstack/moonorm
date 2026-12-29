@@ -7,12 +7,12 @@
 /// the text "null" stay distinguishable.
 pub fn reference_value_text(v : @moondb.Value) -> String {
   match v {
-    @moondb.Null => "null"
-    @moondb.Text(s) => s
-    @moondb.Bool(b) => if b { "1" } else { "0" }
-    @moondb.Double(d) => d.to_string()
-    @moondb.Int(n) => n.to_string()
-    @moondb.Int64(n) => n.to_string()
+    @moondb.Value::Null => "null"
+    @moondb.Value::Text(s) => s
+    @moondb.Value::Bool(b) => if b { "1" } else { "0" }
+    @moondb.Value::Double(d) => d.to_string()
+    @moondb.Value::Int(n) => n.to_string()
+    @moondb.Value::Int64(n) => n.to_string()
     other => other.to_string()
   }
 }
@@ -42,7 +42,7 @@ pub fn reference_article_counts() -> (String, Array[@moondb.Value]) {
   .raw("COUNT(article.id)")
   .join("article", "article.account_id = account.id")
   .group_by("account.name")
-  .having("COUNT(article.id)", ">", @moondb.Int(0))
+  .having("COUNT(article.id)", ">", @moondb.Value::Int(0))
   .order_by("account.name", Asc)
   .build()
 }
@@ -79,7 +79,7 @@ pub fn reference_transcript(
   let (sql, params) = @query.select("account")
     .column("account.name")
     .left_join("article", "article.account_id = account.id")
-    .where_("article.id", "IS", @moondb.Null)
+    .where_("article.id", "IS", @moondb.Value::Null)
     .order_by("account.name", Asc)
     .build()
   reference_collect(out, "silent-accounts", sess.query(sql, params))
@@ -87,7 +87,7 @@ pub fn reference_transcript(
   let (sql, params) = @query.select("account")
     .column("account.name")
     .join("article", "article.account_id = account.id")
-    .where_("article.published", "=", @moondb.Bool(true))
+    .where_("article.published", "=", @moondb.Value::Bool(true))
     .distinct()
     .order_by("account.name", Asc)
     .build()
@@ -112,7 +112,7 @@ pub fn reference_transcript(
   // 8. The `LIKE` filter.
   let (sql, params) = @query.select("account")
     .column("name")
-    .where_("name", "LIKE", @moondb.Text("a%"))
+    .where_("name", "LIKE", @moondb.Value::Text("a%"))
     .order_by("name", Asc)
     .build()
   reference_collect(out, "name-prefix", sess.query(sql, params))
@@ -121,18 +121,18 @@ pub fn reference_transcript(
   }
   // 9. An upsert of row 2 that rewrites the title it already holds.
   let (sql, params) = @query.insert("article")
-    .set("id", @moondb.Int64(2L))
-    .set("account_id", @moondb.Int64(1L))
-    .set("title", @moondb.Text("Beta II"))
-    .set("body", @moondb.Null)
-    .set("published", @moondb.Bool(false))
+    .set("id", @moondb.Value::Int64(2L))
+    .set("account_id", @moondb.Value::Int64(1L))
+    .set("title", @moondb.Value::Text("Beta II"))
+    .set("body", @moondb.Value::Null)
+    .set("published", @moondb.Value::Bool(false))
     .on_conflict(["id"])
     .do_update_excluded("title")
     .build()
   sess.execute(sql, params) |> ignore
   let (sql, params) = @query.select("article")
     .column("title")
-    .where_("id", "=", @moondb.Int64(2L))
+    .where_("id", "=", @moondb.Value::Int64(2L))
     .build()
   reference_collect(out, "upsert-beta", sess.query(sql, params))
   // 10. Deleting the account takes its article with it. SQLite enforces a foreign key
@@ -140,16 +140,16 @@ pub fn reference_transcript(
   // to turn that on; the reference turns it on the same way.
   sess.execute("PRAGMA foreign_keys = ON", []) |> ignore
   let (sql, params) = @query.delete("account")
-    .where_("name", "=", @moondb.Text("carol"))
+    .where_("name", "=", @moondb.Value::Text("carol"))
     .build()
   sess.execute(sql, params) |> ignore
   let accounts = sess.scalar(@query.select("account").count())
   let articles = sess.scalar(@query.select("article").count())
   out.push(
     "cascade-delete|" +
-    reference_value_text(accounts.unwrap_or(@moondb.Null)) +
+    reference_value_text(accounts.unwrap_or(@moondb.Value::Null)) +
     "|" +
-    reference_value_text(articles.unwrap_or(@moondb.Null)),
+    reference_value_text(articles.unwrap_or(@moondb.Value::Null)),
   )
   out
 }

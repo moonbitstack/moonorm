@@ -39,21 +39,21 @@ fn account() -> @moonorm.Model[Account] {
     a => {
       let out : Array[(String, @moondb.Value)] = []
       if a.id is Some(v) {
-        out.push(("id", @moondb.Int64(v)))
+        out.push(("id", @moondb.Value::Int64(v)))
       }
-      out.push(("email", @moondb.Text(a.email)))
-      out.push(("balance", @moondb.Double(a.balance)))
+      out.push(("email", @moondb.Value::Text(a.email)))
+      out.push(("balance", @moondb.Value::Double(a.balance)))
       out.push(
         (
           "team_id",
           match a.team_id {
-            Some(v) => @moondb.Int64(v)
-            None => @moondb.Null
+            Some(v) => @moondb.Value::Int64(v)
+            None => @moondb.Value::Null
           },
         ),
       )
-      out.push(("status", @moondb.Text(a.status)))
-      out.push(("level", @moondb.Int(a.level)))
+      out.push(("status", @moondb.Value::Text(a.status)))
+      out.push(("level", @moondb.Value::Int(a.level)))
       out
     },
   )

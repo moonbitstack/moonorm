@@ -10,7 +10,7 @@ priv struct Person {
 /// `first || ' ' || last`, defined once and read two ways.
 fn full_name() -> Hybrid[Person] {
   hybrid("full_name", "{t}.first || ' ' || {t}.last", p => {
-    @moondb.Text(p.first + " " + p.last)
+    @moondb.Value::Text(p.first + " " + p.last)
   })
 }
 
@@ -20,7 +20,7 @@ test "a hybrid reads a record through its own projection" {
   assert_eq(h.name(), "full_name")
   assert_eq(
     h.value({ first: "Ada", last: "Lovelace", }),
-    @moondb.Text("Ada Lovelace"),
+    @moondb.Value::Text("Ada Lovelace"),
   )
 }
 
@@ -38,7 +38,7 @@ test "a hybrid with no placeholder is used as written" {
   let h : Hybrid[Person] = hybrid(
     "initials",
     "substr(first, 1, 1) || substr(last, 1, 1)",
-    p => @moondb.Text(substr(p.first) + substr(p.last)),
+    p => @moondb.Value::Text(substr(p.first) + substr(p.last)),
   )
   assert_eq(h.over("people"), h.expr())
   assert_eq(h.sql(), "substr(first, 1, 1) || substr(last, 1, 1)")
@@ -57,16 +57,16 @@ fn substr(s : String) -> String {
 test "where_hybrid qualifies with the query's own table and binds the value" {
   let h = full_name()
   let (sql, params) = select("people")
-    .where_hybrid(h, "=", @moondb.Text("Ada Lovelace"))
+    .where_hybrid(h, "=", @moondb.Value::Text("Ada Lovelace"))
     .build()
   assert_eq(
     sql, "SELECT * FROM people WHERE people.first || ' ' || people.last = ?",
   )
-  assert_eq(params, [@moondb.Text("Ada Lovelace")])
+  assert_eq(params, [@moondb.Value::Text("Ada Lovelace")])
   // A joined query is the same statement: the qualifier is already explicit.
   let (joined, _) = select("people")
     .join("teams", "teams.id = people.team_id")
-    .where_hybrid(h, "=", @moondb.Text("Ada Lovelace"))
+    .where_hybrid(h, "=", @moondb.Value::Text("Ada Lovelace"))
     .build()
   assert_eq(
     joined, "SELECT * FROM people JOIN teams ON teams.id = people.team_id WHERE people.first || ' ' || people.last = ?",
@@ -78,12 +78,12 @@ test "where_hybrid refuses a query with no table to qualify by" {
   let h = full_name()
   let refused = try {
     select(Sub(select("people")))
-    .where_hybrid(h, "=", @moondb.Text("Ada Lovelace"))
+    .where_hybrid(h, "=", @moondb.Value::Text("Ada Lovelace"))
     .build()
     |> ignore
     false
   } catch {
-    @moondb.QueryError(message) => message.contains("name a table")
+    @moondb.DbError::QueryError(message) => message.contains("name a table")
     _ => false
   }
   assert_eq(refused, true)

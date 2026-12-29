@@ -88,10 +88,10 @@ fn expected_quickstart() -> Array[String] {
 /// where another hands back `Int` still produces the same line.
 fn value_text(v : @moondb.Value) -> String {
   match v {
-    @moondb.Text(s) => s
-    @moondb.Int(n) => n.to_string()
-    @moondb.Int64(n) => n.to_string()
-    @moondb.Null => "NULL"
+    @moondb.Value::Text(s) => s
+    @moondb.Value::Int(n) => n.to_string()
+    @moondb.Value::Int64(n) => n.to_string()
+    @moondb.Value::Null => "NULL"
     other => other.to_string()
   }
 }
@@ -144,7 +144,7 @@ fn addresses_per_user_query() -> (String, Array[@moondb.Value]) {
 /// The schema every run starts from: the two tables, dropped and recreated so a rerun
 /// is independent of what the last one left. `address` goes first — it holds the
 /// foreign key.
-fn quickstart_ddl(dialect : @query.Dialect) -> Array[String] {
+fn quickstart_ddl(dialect : @query.DialectSpec) -> Array[String] {
   let user = user_model().create_table_sql_for(dialect, if_not_exists=true)
   let address = address_model().create_table_sql_for(
     dialect,

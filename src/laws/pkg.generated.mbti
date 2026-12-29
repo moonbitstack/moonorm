@@ -6,9 +6,29 @@ pub fn clamp_limit(Int32) -> Int32
 
 pub fn clamp_offset(Int32) -> Int32
 
+pub fn dirty_col_count_bounded(Int32, Int32) -> Int32
+
+pub fn keyset_cursor_advances(Int32, Int32) -> Int32
+
+pub fn offset_non_negative(Int32, Int32) -> Int32
+
 pub fn page_end(Int32, Int32) -> Int32
 
+pub fn placeholder_count_conserved(Int32, Int32, Int32, Int32, Int32) -> Int32
+
+pub fn quote_ident_escaped_len(Int32, Int32) -> Int32
+
 pub fn savepoint_rollback_restores(Int32, Int32) -> Int32
+
+pub fn schema_add_drop_involution(Int32) -> Int32
+
+pub fn schema_create_drop_involution(Int32) -> Int32
+
+pub fn selectin_chunk_conserved(Int32, Int32) -> Int32
+
+pub fn selectin_chunk_size(Int32, Int32) -> Int32
+
+pub fn version_bump_monotonic(Int32) -> Int32
 
 // Errors
 

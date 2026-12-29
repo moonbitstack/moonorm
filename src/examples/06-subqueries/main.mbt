@@ -13,6 +13,8 @@ fn render(v : @moondb.Value) -> String {
     Int(n) => "Int(\{n})"
     Int64(n) => "Int64(\{n})"
     Double(d) => "Double(\{d})"
+    Float(f) => f.to_double().to_string()
+    Vector(vs) => "[" + vs.length().to_string() + "d]"
     Text(s) => "Text(\"\{s}\")"
     Blob(b) => "Blob(\{b.length()} bytes)"
     Time(s) => "Time(\"\{s}\")"
@@ -34,12 +36,12 @@ fn main {
   // A CTE whose value leads the params, then an IN (subquery) referencing it.
   let big = @moonorm.select("orders")
     .column("user_id")
-    .where_("total", ">", @moondb.Int(66666))
+    .where_("total", ">", @moondb.Value::Int(66666))
   let (sql, params) = @moonorm.select("users")
     .column("id")
     .column("name")
     .with_cte("big_spenders", big)
-    .eq("active", @moondb.Bool(true))
+    .eq("active", @moondb.Value::Bool(true))
     .where_in("id", @moonorm.select("big_spenders").column("user_id"))
     .build()
   println("-- CTE + IN (subquery)")
@@ -52,12 +54,12 @@ fn main {
     .where_exists(
       @moonorm.select("orders o")
       .raw("1")
-      .where_("o.user_id", "=", @moondb.Int(233)),
+      .where_("o.user_id", "=", @moondb.Value::Int(233)),
     )
     .where_not_exists(
       @moonorm.select("bans b")
       .raw("1")
-      .where_("b.user_id", "=", @moondb.Int(233)),
+      .where_("b.user_id", "=", @moondb.Value::Int(233)),
     )
     .build()
   println("")
@@ -69,9 +71,9 @@ fn main {
   let (vsql, vparams) = @moonorm.select("heroes")
     .column("name")
     .where_in_values("team_id", [
-      @moondb.Int(1),
-      @moondb.Int(233),
-      @moondb.Int(23333),
+      @moondb.Value::Int(1),
+      @moondb.Value::Int(233),
+      @moondb.Value::Int(23333),
     ])
     .build()
   println("")
@@ -84,7 +86,10 @@ fn main {
   let (nsql, nparams) = @moonorm.select("users")
     .column("id")
     .where_not_in("id", banned)
-    .where_not_in_values("role", [@moondb.Text("qwq"), @moondb.Text("hhh")])
+    .where_not_in_values("role", [
+      @moondb.Value::Text("qwq"),
+      @moondb.Value::Text("hhh"),
+    ])
     .build()
   println("")
   println("-- NOT IN (subquery) + NOT IN (values)")

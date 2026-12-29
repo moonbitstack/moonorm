@@ -24,9 +24,9 @@ let heroes : @moonorm.Model[Hero] = @moonorm.Model::new(
   r => { id: r.int(0), name: r.text(1), power: r.int(2), },
   h => {
     [
-      ("id", @moondb.Int(h.id)),
-      ("name", @moondb.Text(h.name)),
-      ("power", @moondb.Int(h.power)),
+      ("id", @moondb.Value::Int(h.id)),
+      ("name", @moondb.Value::Text(h.name)),
+      ("power", @moondb.Value::Int(h.power)),
     ]
   },
 )

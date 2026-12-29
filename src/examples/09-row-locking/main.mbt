@@ -3,8 +3,8 @@
 /// `FOR SHARE` with `read=true`, restricted to named tables with `of`, and either
 /// `NOWAIT` (fail on a locked row) or `SKIP LOCKED` (skip it) — the last being the
 /// classic work-queue "claim the next free job" pattern. The clause renders after
-/// `ORDER BY` / `LIMIT`, the standard SQL position; SQLite has no row locks and
-/// ignores it, PostgreSQL/MySQL honour it.
+/// `ORDER BY` / `LIMIT`, the standard SQL position; @moonorm.sqlite_spec has no row locks and
+/// ignores it, PostgreSQL/@moonorm.mysql_spec honour it.
 ///
 ///     moon run examples/09-row-locking
 fn render(v : @moondb.Value) -> String {
@@ -14,6 +14,8 @@ fn render(v : @moondb.Value) -> String {
     Int(n) => "Int(\{n})"
     Int64(n) => "Int64(\{n})"
     Double(d) => "Double(\{d})"
+    Float(f) => f.to_double().to_string()
+    Vector(vs) => "[" + vs.length().to_string() + "d]"
     Text(s) => "Text(\"\{s}\")"
     Blob(b) => "Blob(\{b.length()} bytes)"
     Time(s) => "Time(\"\{s}\")"
@@ -36,7 +38,7 @@ fn main {
   let (sql, params) = @moonorm.select("accounts")
     .column("id")
     .column("balance")
-    .where_("id", "=", @moondb.Int(233))
+    .where_("id", "=", @moondb.Value::Int(233))
     .for_update()
     .build()
   println("-- for update")
@@ -46,7 +48,7 @@ fn main {
   // FOR SHARE with NOWAIT: a shared lock that fails rather than waits.
   let (rsql, _) = @moonorm.select("accounts")
     .column("id")
-    .where_("owner", "=", @moondb.Text("lfanke"))
+    .where_("owner", "=", @moondb.Value::Text("lfanke"))
     .for_update(read=true, nowait=true)
     .build()
   println("")
@@ -57,7 +59,7 @@ fn main {
   // free job from a queue without blocking on rows another worker holds.
   let (qsql, _) = @moonorm.select("jobs j")
     .raw("j.id")
-    .where_("j.state", "=", @moondb.Text("qwe"))
+    .where_("j.state", "=", @moondb.Value::Text("qwe"))
     .order_by("j.id", Asc)
     .limit(1)
     .for_update(of=["j"], skip_locked=true)

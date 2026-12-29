@@ -10,7 +10,7 @@ test "insert" {
 }
 
 ///|
-test "insert RETURNING: single and multiple columns (sqlite/pg default)" {
+test "insert RETURNING: single and multiple columns (sqlite_spec/pg default)" {
   let (sql, _) = insert("users")
     .set("name", Text("ann"))
     .returning("id")
@@ -32,16 +32,16 @@ test "insert RETURNING: single and multiple columns (sqlite/pg default)" {
 }
 
 ///|
-test "insert RETURNING: MySQL omits the clause" {
+test "insert RETURNING: mysql_spec omits the clause" {
   let (sql, _) = insert("users")
     .set("name", Text("ann"))
     .returning("id")
-    .build_for(Mysql)
+    .build_for(mysql_spec)
   assert_eq(sql, "INSERT INTO users (name) VALUES (?)")
 }
 
 ///|
-test "upsert DO UPDATE excluded: sqlite/pg form, params in text order" {
+test "upsert DO UPDATE excluded: sqlite_spec/pg form, params in text order" {
   let (sql, params) = insert("kv")
     .set("k", Text("hits"))
     .set("v", Int(1))
@@ -74,14 +74,14 @@ test "upsert DO UPDATE bound value binds after the inserted values" {
 }
 
 ///|
-test "upsert MySQL form: ON DUPLICATE KEY UPDATE, VALUES() and bound" {
+test "upsert mysql_spec form: ON DUPLICATE KEY UPDATE, VALUES() and bound" {
   let (sql, params) = insert("kv")
     .set("k", Text("k1"))
     .set("v", Int(1))
     .on_conflict(["k"])
     .do_update_excluded("v")
     .do_update("seen", Int64(42L))
-    .build_for(Mysql)
+    .build_for(mysql_spec)
   assert_eq(
     sql, "INSERT INTO kv (k, v) VALUES (?, ?) ON DUPLICATE KEY UPDATE v = VALUES(v), seen = ?",
   )
@@ -90,7 +90,7 @@ test "upsert MySQL form: ON DUPLICATE KEY UPDATE, VALUES() and bound" {
 }
 
 ///|
-test "upsert DO NOTHING: sqlite/pg vs MySQL no-op self-assignment" {
+test "upsert DO NOTHING: sqlite_spec/pg vs mysql_spec no-op self-assignment" {
   let (sql, _) = insert("kv")
     .set("k", Text("k1"))
     .set("v", Int(1))
@@ -105,7 +105,7 @@ test "upsert DO NOTHING: sqlite/pg vs MySQL no-op self-assignment" {
     .set("v", Int(1))
     .on_conflict(["k"])
     .do_nothing()
-    .build_for(Mysql)
+    .build_for(mysql_spec)
   assert_eq(
     my, "INSERT INTO kv (k, v) VALUES (?, ?) ON DUPLICATE KEY UPDATE k = k",
   )
@@ -158,11 +158,11 @@ test "insert: a bulk row without a leading set() emits no empty tuple" {
 }
 
 ///|
-test "insert: nothing to insert is DEFAULT VALUES, or MySQL's () VALUES ()" {
+test "insert: nothing to insert is DEFAULT VALUES, or mysql_spec's () VALUES ()" {
   let (sql, params) = insert("t").build()
   assert_eq(sql, "INSERT INTO t DEFAULT VALUES")
   assert_eq(params.length(), 0)
-  let (my, _) = insert("t").build_for(Mysql)
+  let (my, _) = insert("t").build_for(mysql_spec)
   assert_eq(my, "INSERT INTO t () VALUES ()")
 }
 

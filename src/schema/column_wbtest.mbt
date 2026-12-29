@@ -72,42 +72,57 @@ test "extended column types render their declared SQL type" {
   assert_eq(column("created", DateTimeType).ddl(), "created DATETIME")
   assert_eq(column("d", DateType).ddl(), "d DATE")
   assert_eq(column("t", TimeType).ddl(), "t TIME")
-  // UUID / JSON store as TEXT on SQLite.
+  // UUID / JSON store as TEXT on @query.sqlite_spec.
   assert_eq(column("uid", UuidType).ddl(), "uid TEXT")
   assert_eq(column("doc", JsonType).ddl(), "doc TEXT")
 }
 
 ///|
-test "BigIntType renders BIGINT except on SQLite" {
-  assert_eq(BigIntType.sql_for(Postgres), "BIGINT")
-  assert_eq(BigIntType.sql_for(Mysql), "BIGINT")
-  assert_eq(BigIntType.sql_for(Sqlite), "INTEGER")
-  assert_eq(IntType.sql_for(Postgres), "INTEGER")
+test "BigIntType renders BIGINT except on @query.sqlite_spec" {
+  assert_eq(BigIntType.sql_for(@query.postgres_spec), "BIGINT")
+  assert_eq(BigIntType.sql_for(@query.mysql_spec), "BIGINT")
+  assert_eq(BigIntType.sql_for(@query.sqlite_spec), "INTEGER")
+  assert_eq(IntType.sql_for(@query.postgres_spec), "INTEGER")
   assert_eq(column("n", BigIntType).ddl(), "n INTEGER")
-  assert_eq(column("n", BigIntType).ddl_for(Postgres), "n BIGINT")
+  assert_eq(column("n", BigIntType).ddl_for(@query.postgres_spec), "n BIGINT")
 }
 
 ///|
 test "BigIntType autoincrement takes each engine's 64-bit idiom" {
   let id = column("id", BigIntType, primary_key=true, autoincrement=true)
-  assert_eq(id.ddl_for(Postgres), "id BIGSERIAL PRIMARY KEY")
-  assert_eq(id.ddl_for(Mysql), "id BIGINT AUTO_INCREMENT PRIMARY KEY")
-  assert_eq(id.ddl_for(Sqlite), "id INTEGER PRIMARY KEY AUTOINCREMENT")
+  assert_eq(id.ddl_for(@query.postgres_spec), "id BIGSERIAL PRIMARY KEY")
+  assert_eq(
+    id.ddl_for(@query.mysql_spec),
+    "id BIGINT AUTO_INCREMENT PRIMARY KEY",
+  )
+  assert_eq(
+    id.ddl_for(@query.sqlite_spec),
+    "id INTEGER PRIMARY KEY AUTOINCREMENT",
+  )
   let small = column("id", IntType, primary_key=true, autoincrement=true)
-  assert_eq(small.ddl_for(Postgres), "id SERIAL PRIMARY KEY")
-  assert_eq(small.ddl_for(Mysql), "id INT AUTO_INCREMENT PRIMARY KEY")
+  assert_eq(small.ddl_for(@query.postgres_spec), "id SERIAL PRIMARY KEY")
+  assert_eq(
+    small.ddl_for(@query.mysql_spec),
+    "id INT AUTO_INCREMENT PRIMARY KEY",
+  )
 }
 
 ///|
 test "user_type renders each dialect's own spelling" {
   let citext = user_type(sqlite="TEXT", postgres="CITEXT", mysql="VARCHAR(255)")
-  assert_eq(citext.sql_for(Sqlite), "TEXT")
-  assert_eq(citext.sql_for(Postgres), "CITEXT")
-  assert_eq(citext.sql_for(Mysql), "VARCHAR(255)")
+  assert_eq(citext.sql_for(@query.sqlite_spec), "TEXT")
+  assert_eq(citext.sql_for(@query.postgres_spec), "CITEXT")
+  assert_eq(citext.sql_for(@query.mysql_spec), "VARCHAR(255)")
   // The DDL path goes through the same per-dialect spelling.
-  assert_eq(column("handle", citext).ddl_for(Sqlite), "handle TEXT")
-  assert_eq(column("handle", citext).ddl_for(Postgres), "handle CITEXT")
-  assert_eq(column("handle", citext).ddl_for(Mysql), "handle VARCHAR(255)")
+  assert_eq(column("handle", citext).ddl_for(@query.sqlite_spec), "handle TEXT")
+  assert_eq(
+    column("handle", citext).ddl_for(@query.postgres_spec),
+    "handle CITEXT",
+  )
+  assert_eq(
+    column("handle", citext).ddl_for(@query.mysql_spec),
+    "handle VARCHAR(255)",
+  )
 }
 
 ///|

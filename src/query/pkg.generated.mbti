@@ -3,7 +3,7 @@ package "moonbitstack/moonorm/query"
 
 import {
   "moonbitlang/core/debug",
-  "moonbitstack/moondb",
+  "moonbitstack/moondb/spec",
 }
 
 // Values
@@ -11,21 +11,77 @@ pub fn case_(Array[(String, String)], else_? : String) -> String
 
 pub fn cast(String, String) -> String
 
+pub let clickhouse_spec : @spec.DialectSpec
+
+pub let cockroach_spec : @spec.DialectSpec
+
 pub fn delete(String) -> Delete
+
+pub let duckdb_spec : @spec.DialectSpec
 
 pub fn func(String, Array[String]) -> String
 
-pub fn[T] hybrid(String, String, (T) -> @moondb.Value) -> Hybrid[T]
+pub fn[T] hybrid(String, String, (T) -> @spec.Value) -> Hybrid[T]
 
 pub fn insert(String) -> Insert
 
+pub fn is_clickhouse(@spec.DialectSpec) -> Bool
+
+pub fn is_cockroach(@spec.DialectSpec) -> Bool
+
+pub fn is_duckdb(@spec.DialectSpec) -> Bool
+
 pub fn is_ident(String) -> Bool
+
+pub fn is_mysql(@spec.DialectSpec) -> Bool
+
+pub fn is_postgres(@spec.DialectSpec) -> Bool
+
+pub fn is_sqlite(@spec.DialectSpec) -> Bool
+
+pub fn is_sqlserver(@spec.DialectSpec) -> Bool
+
+pub fn is_tidb(@spec.DialectSpec) -> Bool
+
+pub fn json_contains(String, String, dialect? : @spec.DialectSpec) -> (String, Array[@spec.Value])
+
+pub fn json_get(String, String, dialect? : @spec.DialectSpec) -> (String, Array[@spec.Value])
+
+pub fn json_has_key(String, String, dialect? : @spec.DialectSpec) -> (String, Array[@spec.Value])
+
+pub fn json_path(String, Array[String], dialect? : @spec.DialectSpec) -> (String, Array[@spec.Value])
+
+pub fn json_set(String, Array[String], String, dialect? : @spec.DialectSpec) -> (String, Array[@spec.Value])
+
+pub fn json_text(String, String, dialect? : @spec.DialectSpec) -> (String, Array[@spec.Value])
+
+pub let mysql_spec : @spec.DialectSpec
+
+pub let postgres_spec : @spec.DialectSpec
+
+pub fn quote_ident(@spec.DialectSpec, String) -> String
 
 pub fn regexp_matches(String, String) -> Bool raise
 
+pub fn rewrite_placeholders(String, @spec.DialectSpec) -> String
+
 pub fn[S : AsSource] select(S) -> Select
 
+pub let sqlite_spec : @spec.DialectSpec
+
+pub let sqlserver_spec : @spec.DialectSpec
+
+pub let tidb_spec : @spec.DialectSpec
+
 pub fn update(String) -> Update
+
+pub fn vector_distance(String, FixedArray[Float], metric? : DistanceMetric, dialect? : @spec.DialectSpec) -> (String, Array[@spec.Value])
+
+pub fn vector_literal(FixedArray[Float]) -> String
+
+pub fn window_frame(FrameUnit, FrameBound, FrameBound, exclude? : FrameExclude?) -> WindowFrame
+
+pub fn window_spec(partition_by? : Array[String], order_by? : Array[(String, Order)], frame? : WindowFrame?, base? : String?) -> WindowSpec
 
 // Errors
 
@@ -38,60 +94,111 @@ type Conflict
 
 type Cte
 
+#derive(Eq, @debug.Debug)
+pub(all) enum CteHint {
+  Default
+  Materialized
+  NotMaterialized
+}
+pub fn CteHint::equal(Self, Self) -> Bool
+pub fn CteHint::not_equal(Self, Self) -> Bool
+pub fn CteHint::to_repr(Self) -> @debug.Repr
+
 pub struct Delete {
   table : String
   filter : Where
   returning : Array[String]
 }
-pub fn Delete::build(Self) -> (String, Array[@moondb.Value])
-pub fn Delete::build_for(Self, Dialect) -> (String, Array[@moondb.Value])
+pub fn Delete::build(Self) -> (String, Array[@spec.Value])
+pub fn Delete::build_for(Self, @spec.DialectSpec) -> (String, Array[@spec.Value])
 pub fn Delete::returning(Self, String) -> Self
 pub fn Delete::returning_all(Self) -> Self
-pub fn Delete::where_(Self, String, String, @moondb.Value) -> Self
+pub fn Delete::where_(Self, String, String, @spec.Value) -> Self
 pub fn Delete::where_in(Self, String, Select) -> Self
 pub fn Delete::where_not_in(Self, String, Select) -> Self
 pub fn Delete::where_pred(Self, Predicate) -> Self
 
-#derive(Eq)
-pub(all) enum Dialect {
-  Sqlite
-  Postgres
-  Mysql
+#derive(Eq, @debug.Debug)
+pub(all) enum DistanceMetric {
+  Cosine
+  L2
+  InnerProduct
 }
-pub fn Dialect::equal(Self, Self) -> Bool
-pub fn Dialect::from_spec(@moondb.DialectSpec) -> Self?
-pub fn Dialect::not_equal(Self, Self) -> Bool
-pub fn Dialect::spec(Self) -> @moondb.DialectSpec
+pub fn DistanceMetric::equal(Self, Self) -> Bool
+pub fn DistanceMetric::not_equal(Self, Self) -> Bool
+pub fn DistanceMetric::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum FrameBound {
+  UnboundedPreceding
+  Preceding(Int32)
+  CurrentRow
+  Following(Int32)
+  UnboundedFollowing
+}
+pub fn FrameBound::equal(Self, Self) -> Bool
+pub fn FrameBound::not_equal(Self, Self) -> Bool
+pub fn FrameBound::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum FrameExclude {
+  NoOthers
+  CurrentRow
+  Group
+  Ties
+}
+pub fn FrameExclude::equal(Self, Self) -> Bool
+pub fn FrameExclude::not_equal(Self, Self) -> Bool
+pub fn FrameExclude::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum FrameUnit {
+  Rows
+  Range
+  Groups
+}
+pub fn FrameUnit::equal(Self, Self) -> Bool
+pub fn FrameUnit::not_equal(Self, Self) -> Bool
+pub fn FrameUnit::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum GroupClause {
+  Cols(Array[String])
+  GroupingSets(Array[Array[String]])
+  Rollup(Array[String])
+  Cube(Array[String])
+}
 
 pub struct Hybrid[T] {
   name : String
   expr : String
-  read : (T) -> @moondb.Value
+  read : (T) -> @spec.Value
 }
 pub fn[T] Hybrid::expr(Self[T]) -> String
 pub fn[T] Hybrid::name(Self[T]) -> String
 pub fn[T] Hybrid::over(Self[T], String) -> String
 pub fn[T] Hybrid::sql(Self[T], table? : String) -> String
-pub fn[T] Hybrid::value(Self[T], T) -> @moondb.Value
+pub fn[T] Hybrid::value(Self[T], T) -> @spec.Value
 
 pub struct Insert {
   table : String
   cols : Array[String]
-  vals : Array[@moondb.Value]
-  extra_rows : Array[Array[@moondb.Value]]
+  vals : Array[@spec.Value]
+  extra_rows : Array[Array[@spec.Value]]
   mut conflict : Conflict?
   returning : Array[String]
 }
-pub fn Insert::build(Self) -> (String, Array[@moondb.Value])
-pub fn Insert::build_for(Self, Dialect) -> (String, Array[@moondb.Value])
+pub fn Insert::build(Self) -> (String, Array[@spec.Value])
+pub fn Insert::build_for(Self, @spec.DialectSpec) -> (String, Array[@spec.Value])
 pub fn Insert::do_nothing(Self) -> Self
-pub fn Insert::do_update(Self, String, @moondb.Value) -> Self
+pub fn Insert::do_update(Self, String, @spec.Value) -> Self
 pub fn Insert::do_update_excluded(Self, String) -> Self
 pub fn Insert::on_conflict(Self, Array[String]) -> Self
+pub fn Insert::on_conflict_where(Self, Predicate) -> Self
 pub fn Insert::returning(Self, String) -> Self
 pub fn Insert::returning_all(Self) -> Self
-pub fn Insert::set(Self, String, @moondb.Value) -> Self
-pub fn Insert::values(Self, Array[@moondb.Value]) -> Self
+pub fn Insert::set(Self, String, @spec.Value) -> Self
+pub fn Insert::values(Self, Array[@spec.Value]) -> Self
 
 type JoinClause
 
@@ -115,6 +222,10 @@ pub fn LockMode::equal(Self, Self) -> Bool
 pub fn LockMode::not_equal(Self, Self) -> Bool
 pub fn LockMode::to_repr(Self) -> @debug.Repr
 
+type NamedWindow
+
+type NearestSpec
+
 #derive(Eq)
 pub(all) enum Nulls {
   Auto
@@ -135,24 +246,27 @@ pub fn Order::not_equal(Self, Self) -> Bool
 type OrderTerm
 
 pub(all) enum Predicate {
-  Cmp(column~ : String, op~ : String, val~ : @moondb.Value)
-  InList(column~ : String, vals~ : Array[@moondb.Value], negated~ : Bool)
+  Cmp(column~ : String, op~ : String, val~ : @spec.Value)
+  InList(column~ : String, vals~ : Array[@spec.Value], negated~ : Bool)
   Exists(sub~ : Select, negated~ : Bool)
   And(Array[Predicate])
   Or(Array[Predicate])
   Not(Predicate)
 }
-pub fn Predicate::build(Self) -> (String, Array[@moondb.Value])
-pub fn Predicate::regexp(String, String, dialect? : Dialect) -> Self
+pub fn Predicate::build(Self) -> (String, Array[@spec.Value])
+pub fn Predicate::regexp(String, String, dialect? : @spec.DialectSpec) -> Self
 
 pub struct Select {
   from_ : Source
   ctes : Array[Cte]
   cols : Array[String]
+  col_params : Array[@spec.Value]
   joins : Array[JoinClause]
   filter : Where
   groups : Array[String]
+  group_clauses : Array[GroupClause]
   havings : Array[Cond]
+  windows : Array[NamedWindow]
   orders : Array[OrderTerm]
   set_ops : Array[(String, Select)]
   distinct_on_ : Array[String]
@@ -160,45 +274,58 @@ pub struct Select {
   mut limit_ : Int32?
   mut offset_ : Int32?
   mut lock_ : LockClause?
+  mut nearest_ : NearestSpec?
 }
-pub fn Select::build(Self) -> (String, Array[@moondb.Value])
+pub fn Select::build(Self) -> (String, Array[@spec.Value])
+pub fn Select::build_for(Self, @spec.DialectSpec) -> (String, Array[@spec.Value])
 pub fn Select::column(Self, String) -> Self
 pub fn Select::count(Self) -> Self
 pub fn[S : AsSource] Select::cross_join(Self, S) -> Self
+pub fn Select::cube(Self, Array[String]) -> Self
 pub fn Select::distinct(Self) -> Self
 pub fn Select::distinct_on(Self, Array[String]) -> Self
-pub fn Select::eq(Self, String, @moondb.Value) -> Self
+pub fn Select::eq(Self, String, @spec.Value) -> Self
 pub fn Select::except_(Self, Self) -> Self
+pub fn Select::filter_agg(Self, String, Predicate, as_? : String) -> Self
 pub fn Select::for_update(Self, read? : Bool, of? : Array[String], nowait? : Bool, skip_locked? : Bool) -> Self
 pub fn[S : AsSource] Select::full_join(Self, S, String) -> Self
 pub fn Select::group_by(Self, String) -> Self
-pub fn Select::having(Self, String, String, @moondb.Value) -> Self
+pub fn Select::grouping_sets(Self, Array[Array[String]]) -> Self
+pub fn Select::having(Self, String, String, @spec.Value) -> Self
 pub fn Select::intersect(Self, Self) -> Self
 pub fn[S : AsSource] Select::join(Self, S, String) -> Self
+pub fn Select::join_lateral(Self, Self, String, on? : String) -> Self
 pub fn[S : AsSource] Select::join_using(Self, S, Array[String]) -> Self
 pub fn Select::label(Self, String, String) -> Self
 pub fn[S : AsSource] Select::left_join(Self, S, String) -> Self
+pub fn Select::left_join_lateral(Self, Self, String, on? : String) -> Self
 pub fn Select::limit(Self, Int32) -> Self
+pub fn Select::nearest(Self, String, FixedArray[Float], metric? : DistanceMetric, k? : Int32?, max_distance? : Double?) -> Self
 pub fn Select::offset(Self, Int32) -> Self
 pub fn Select::order_by(Self, String, Order, nulls? : Nulls) -> Self
-pub fn[T] Select::order_hybrid(Self, Hybrid[T], Order, table? : String) -> Self raise @moondb.DbError
-pub fn[T] Select::project_hybrid(Self, Hybrid[T], table? : String) -> Self raise @moondb.DbError
+pub fn[T] Select::order_hybrid(Self, Hybrid[T], Order, table? : String) -> Self raise @spec.DbError
+pub fn[T] Select::project_hybrid(Self, Hybrid[T], table? : String) -> Self raise @spec.DbError
 pub fn Select::raw(Self, String) -> Self
 pub fn[S : AsSource] Select::right_join(Self, S, String) -> Self
+pub fn Select::rollup(Self, Array[String]) -> Self
 pub fn Select::union(Self, Self) -> Self
 pub fn Select::union_all(Self, Self) -> Self
-pub fn Select::where_(Self, String, String, @moondb.Value) -> Self
+pub fn Select::where_(Self, String, String, @spec.Value) -> Self
 pub fn Select::where_exists(Self, Self) -> Self
-pub fn[T] Select::where_hybrid(Self, Hybrid[T], String, @moondb.Value, table? : String) -> Self raise @moondb.DbError
+pub fn[T] Select::where_hybrid(Self, Hybrid[T], String, @spec.Value, table? : String) -> Self raise @spec.DbError
 pub fn Select::where_in(Self, String, Self) -> Self
-pub fn Select::where_in_values(Self, String, Array[@moondb.Value]) -> Self
+pub fn Select::where_in_values(Self, String, Array[@spec.Value]) -> Self
 pub fn Select::where_not_exists(Self, Self) -> Self
 pub fn Select::where_not_in(Self, String, Self) -> Self
-pub fn Select::where_not_in_values(Self, String, Array[@moondb.Value]) -> Self
+pub fn Select::where_not_in_values(Self, String, Array[@spec.Value]) -> Self
 pub fn Select::where_pred(Self, Predicate) -> Self
-pub fn Select::where_regexp(Self, String, String, dialect? : Dialect) -> Self
-pub fn Select::window(Self, String, partition_by? : Array[String], order_by? : Array[(String, Order)], as_? : String) -> Self
+pub fn Select::where_regexp(Self, String, String, dialect? : @spec.DialectSpec) -> Self
+pub fn Select::window(Self, String, partition_by? : Array[String], order_by? : Array[(String, Order)], frame? : WindowFrame?, as_? : String) -> Self
+pub fn Select::window_def(Self, String, WindowSpec) -> Self
+pub fn Select::window_over(Self, String, String, as_? : String) -> Self
 pub fn Select::with_cte(Self, String, Self) -> Self
+pub fn Select::with_materialized(Self, String, Self) -> Self
+pub fn Select::with_not_materialized(Self, String, Self) -> Self
 pub fn Select::with_recursive(Self, String, Self, Self, all? : Bool) -> Self
 
 pub(all) enum Source {
@@ -222,21 +349,43 @@ pub struct Update {
   filter : Where
   returning : Array[String]
 }
-pub fn Update::build(Self) -> (String, Array[@moondb.Value])
-pub fn Update::build_for(Self, Dialect) -> (String, Array[@moondb.Value])
+pub fn Update::build(Self) -> (String, Array[@spec.Value])
+pub fn Update::build_for(Self, @spec.DialectSpec) -> (String, Array[@spec.Value])
 pub fn Update::returning(Self, String) -> Self
 pub fn Update::returning_all(Self) -> Self
-pub fn Update::set(Self, String, @moondb.Value) -> Self
-pub fn Update::set_expr(Self, String, String, vals? : Array[@moondb.Value]) -> Self
-pub fn Update::where_(Self, String, String, @moondb.Value) -> Self
+pub fn Update::set(Self, String, @spec.Value) -> Self
+pub fn Update::set_expr(Self, String, String, vals? : Array[@spec.Value]) -> Self
+pub fn Update::where_(Self, String, String, @spec.Value) -> Self
 pub fn Update::where_in(Self, String, Select) -> Self
 pub fn Update::where_not_in(Self, String, Select) -> Self
 pub fn Update::where_pred(Self, Predicate) -> Self
 
 type Where
 
+#derive(Eq, @debug.Debug)
+pub(all) struct WindowFrame {
+  unit : FrameUnit
+  start : FrameBound
+  end : FrameBound
+  exclude : FrameExclude?
+}
+pub fn WindowFrame::equal(Self, Self) -> Bool
+pub fn WindowFrame::not_equal(Self, Self) -> Bool
+pub fn WindowFrame::to_repr(Self) -> @debug.Repr
+
+pub(all) struct WindowSpec {
+  partition_by : Array[String]
+  order_by : Array[(String, Order)]
+  frame : WindowFrame?
+  base : String?
+}
+
 // Type aliases
-pub using @moondb {type Value}
+pub using @spec {type DialectSpec}
+
+pub using @spec {type PlaceholderStyle}
+
+pub using @spec {type Value}
 
 // Traits
 pub(open) trait AsSource {

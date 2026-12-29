@@ -7,7 +7,7 @@
 //
 // The driver models only the revisions bookkeeping table. It records the schema
 // statements a revision runs so the example can print them; the Migrator itself is the
-// same one that runs against SQLite, PostgreSQL and MySQL.
+// same one that runs against @moonorm.sqlite_spec, PostgreSQL and @moonorm.mysql_spec.
 
 ///|
 struct Ledger {
@@ -48,7 +48,10 @@ impl @moondb.Driver for Ledger with fn query(
   _params : Array[@moondb.Value],
 ) -> Array[@moondb.Row] raise @moondb.DbError {
   if sql.contains("SELECT id FROM moonorm_revisions") {
-    self.applied.map(id => { columns: ["id"], values: [@moondb.Text(id)], })
+    self.applied.map(id => {
+      columns: ["id"],
+      values: [@moondb.Value::Text(id)],
+    })
   } else {
     []
   }
@@ -140,7 +143,7 @@ fn main {
         history,
         [],
         target="heads",
-        dialect=@moonorm.Dialect::Postgres,
+        dialect=@moonorm.postgres_spec,
       ) {
       for statement in steppe.statements {
         println("  " + statement.sql)
@@ -163,8 +166,8 @@ fn main {
     ])
     println("autogenerate, and the operations that undo it:")
     for change in @moonorm.autogenerate_changes([declared], [reflected]) {
-      println("  up:   " + change.up.to_sql(@moonorm.Dialect::Sqlite)[0])
-      println("  down: " + change.down.to_sql(@moonorm.Dialect::Sqlite)[0])
+      println("  up:   " + change.up.to_sql(@moonorm.sqlite_spec)[0])
+      println("  down: " + change.down.to_sql(@moonorm.sqlite_spec)[0])
     }
     sess.close()
   } catch {

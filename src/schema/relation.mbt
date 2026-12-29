@@ -181,6 +181,7 @@ pub fn[S, T] ManyToMany::query(
 /// can assert a relation is not touched here (`raiseload`).
 pub(all) enum LoadStrategy {
   SubqueryLoad
+  SelectInLoad
   JoinedLoad
   RaiseLoad
 }

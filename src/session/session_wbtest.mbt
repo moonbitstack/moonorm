@@ -331,13 +331,13 @@ test "begin_nested: release and rollback are idempotent and terminal" {
 // --- isolation-level transaction options ---------------------------------------
 
 ///|
-test "begin_with: SET TRANSACTION lands after BEGIN on Postgres, before it on MySQL" {
+test "begin_with: SET TRANSACTION lands after BEGIN on @query.postgres_spec, before it on @query.mysql_spec" {
   let opts = { isolation: Some(Serializable), read_only: false, }
   let pg = SpyDriver::new([])
-  Session::new(pg, dialect=Postgres).begin_with(opts)
+  Session::new(pg, dialect=Some(@query.postgres_spec)).begin_with(opts)
   assert_eq(pg.log, ["BEGIN", "SET TRANSACTION ISOLATION LEVEL SERIALIZABLE"])
   let my = SpyDriver::new([])
-  Session::new(my, dialect=Mysql).begin_with(opts)
+  Session::new(my, dialect=Some(@query.mysql_spec)).begin_with(opts)
   assert_eq(my.log, ["SET TRANSACTION ISOLATION LEVEL SERIALIZABLE", "BEGIN"])
 }
 
@@ -429,7 +429,7 @@ test "session: savepoint name validation refuses non-identifiers before the DB" 
     sess.savepoint("sp; DROP TABLE teams") |> ignore
     false
   } catch {
-    @moondb.QueryError(_) => true
+    @moondb.DbError::QueryError(_) => true
     other => raise other
   }
   assert_eq(rejected, true)
@@ -601,10 +601,10 @@ test "a session renders statements for its dialect" {
   ignore(Session::new(lite).add(upsert()))
   assert_true(lite.log[0].contains("ON CONFLICT"))
   let pg = SpyDriver::new([])
-  ignore(Session::new(pg, dialect=Postgres).add(upsert()))
+  ignore(Session::new(pg, dialect=Some(@query.postgres_spec)).add(upsert()))
   assert_true(pg.log[0].contains("ON CONFLICT"))
   let my = SpyDriver::new([])
-  ignore(Session::new(my, dialect=Mysql).add(upsert()))
+  ignore(Session::new(my, dialect=Some(@query.mysql_spec)).add(upsert()))
   assert_true(my.log[0].contains("ON DUPLICATE KEY UPDATE"))
   assert_false(my.log[0].contains("ON CONFLICT"))
 }
@@ -627,8 +627,8 @@ test "an update and a delete render for the session's dialect" {
   assert_true(lite.log[0].contains("RETURNING"))
   assert_true(lite.log[1].contains("RETURNING"))
   let my = SpyDriver::new([])
-  ignore(Session::new(my, dialect=Mysql).modify(change))
-  ignore(Session::new(my, dialect=Mysql).remove(gone))
+  ignore(Session::new(my, dialect=Some(@query.mysql_spec)).modify(change))
+  ignore(Session::new(my, dialect=Some(@query.mysql_spec)).remove(gone))
   assert_false(my.log[0].contains("RETURNING"))
   assert_false(my.log[1].contains("RETURNING"))
 }
@@ -639,9 +639,13 @@ test "with_pool passes the dialect to its session" {
     @moondb.MockDriver::new()
   })
   let plain = Session::with_pool(pool, sess => sess.dialect)
-  let chosen = Session::with_pool(pool, sess => sess.dialect, dialect=Mysql)
-  assert_true(plain == Sqlite)
-  assert_true(chosen == Mysql)
+  let chosen = Session::with_pool(
+    pool,
+    sess => sess.dialect,
+    dialect=@query.mysql_spec,
+  )
+  assert_true(plain == @query.sqlite_spec)
+  assert_true(chosen == @query.mysql_spec)
 }
 
 // --- relationship loading strategies -------------------------------------------

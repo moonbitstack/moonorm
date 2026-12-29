@@ -11,7 +11,7 @@ fn quickstart_sync(
   let users = user_model()
   let addresses = address_model()
   let out : Array[String] = []
-  for statement in quickstart_ddl(@query.Sqlite) {
+  for statement in quickstart_ddl(@query.sqlite_spec) {
     sess.execute(statement, []) |> ignore
   }
   // `session.add_all([...])` then one commit, as the quick start does.
@@ -23,7 +23,7 @@ fn quickstart_sync(
   // `select(User).where(User.name == "sandy")`
   let sandy = sess.fetch_as(
     users,
-    users.select().where_("name", "=", @moondb.Text("sandy")),
+    users.select().where_("name", "=", @moondb.Value::Text("sandy")),
   )
   out.push("select-sandy: " + sandy[0].fullname.unwrap_or(""))
 
@@ -42,7 +42,7 @@ fn quickstart_sync(
 
   // `user.addresses` — the explicit load, since there is no attribute to intercept.
   let rel = @schema.has_many(address_model(), "user_id", (u : User) => {
-    @moondb.Int(u.id)
+    @moondb.Value::Int(u.id)
   })
   let loaded = sess.load(
     { id: 2, name: "sandy", fullname: Some("Sandy Cheeks"), },
@@ -60,7 +60,7 @@ fn quickstart_sync(
   sess.commit()
   let updated = sess.fetch_as(
     users,
-    users.select().where_("id", "=", @moondb.Int(2)),
+    users.select().where_("id", "=", @moondb.Value::Int(2)),
   )
   out.push("after-update: " + updated[0].fullname.unwrap_or(""))
 
@@ -70,10 +70,10 @@ fn quickstart_sync(
   sess.commit()
   let left = sess
     .scalar(count_query("user_account"))
-    .unwrap_or(@moondb.Int64(0L))
+    .unwrap_or(@moondb.Value::Int64(0L))
   let left_addresses = sess
     .scalar(count_query("address"))
-    .unwrap_or(@moondb.Int64(0L))
+    .unwrap_or(@moondb.Value::Int64(0L))
   out.push(
     "after-delete: " +
     value_text(left) +

@@ -28,6 +28,17 @@ pub fn Team::model() -> @moonorm.Model[Team] {
 }
 
 ///|
+pub struct TeamCols {
+  id : String
+  name : String
+}
+
+///|
+pub fn Team::cols() -> TeamCols {
+  { id: "id", name: "name" }
+}
+
+///|
 pub fn Team::heroes() -> @moonorm.Relation[Team, Hero] {
   @moonorm.has_many(Hero::model(), "team_id", h => h.id)
 }
@@ -83,6 +94,30 @@ let hero_model : @moonorm.Model[Hero] = @moonorm.Model::from_fields(
 ///|
 pub fn Hero::model() -> @moonorm.Model[Hero] {
   hero_model
+}
+
+///|
+pub struct HeroCols {
+  id : String
+  name : String
+  secret : String
+  age : String
+  power : String
+  team_id : String
+  email : String
+}
+
+///|
+pub fn Hero::cols() -> HeroCols {
+  {
+    id: "id",
+    name: "name",
+    secret: "secret_name",
+    age: "age",
+    power: "power",
+    team_id: "team_id",
+    email: "email",
+  }
 }
 
 ///|

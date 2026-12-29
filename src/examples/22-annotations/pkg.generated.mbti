@@ -24,15 +24,32 @@ pub struct Hero {
   email : Email
   visits : Int32
 }
+pub fn Hero::cols() -> HeroCols
 pub fn Hero::model() -> @schema.Model[Self]
 pub fn Hero::team() -> @schema.Relation[Self, Team]
+
+pub struct HeroCols {
+  id : String
+  name : String
+  secret : String
+  age : String
+  power : String
+  team_id : String
+  email : String
+}
 
 pub struct Team {
   id : Int64?
   name : String
 }
+pub fn Team::cols() -> TeamCols
 pub fn Team::heroes() -> @schema.Relation[Self, Hero]
 pub fn Team::model() -> @schema.Model[Self]
+
+pub struct TeamCols {
+  id : String
+  name : String
+}
 
 // Type aliases
 

@@ -3,15 +3,15 @@ package "moonbitstack/moonorm/schema"
 
 import {
   "moonbitlang/core/debug",
-  "moonbitstack/moondb",
+  "moonbitstack/moondb/spec",
   "moonbitstack/moonmodel",
   "moonbitstack/moonorm/query",
 }
 
 // Values
-pub fn add_column_sql(String, Column, @query.Dialect) -> String
+pub fn add_column_sql(String, Column, @spec.DialectSpec) -> String
 
-pub fn[S, T, V : @moondb.ToValue] belongs_to(Model[T], String, (S) -> V) -> Relation[S, T]
+pub fn[S, T, V : @spec.ToValue] belongs_to(Model[T], String, (S) -> V) -> Relation[S, T]
 
 pub fn[T, V : TypeCodec] codec_field(String, ColumnType, (T) -> V, primary_key? : Bool, autoincrement? : Bool, nullable? : Bool, unique? : Bool, default? : String, checks? : Array[String], references? : (String, String), on_delete? : String, on_update? : String) -> Field[T]
 
@@ -19,31 +19,31 @@ pub fn column(String, ColumnType, primary_key? : Bool, autoincrement? : Bool, nu
 
 pub fn columns_of_model(@moonmodel.Model, naming? : &NamingStrategy) -> Array[Column]
 
-pub fn create_index_sql(String, String, Array[String], unique? : Bool, if_not_exists? : Bool, dialect? : @query.Dialect) -> String
+pub fn create_index_sql(String, String, Array[String], unique? : Bool, if_not_exists? : Bool, where_? : String?, expr? : String?, using_? : String?, dialect? : @spec.DialectSpec) -> String
 
-pub fn create_table_sql(String, Array[Column], @query.Dialect, if_not_exists? : Bool) -> String
+pub fn create_table_sql(String, Array[Column], @spec.DialectSpec, if_not_exists? : Bool) -> String
 
 pub fn custom_column_type(sqlite~ : String, postgres~ : String, mysql~ : String) -> CustomColumnType
 
-pub fn[V : TypeCodec] decode_value(@moondb.Value) -> V raise @moondb.DbError
+pub fn[V : TypeCodec] decode_value(@spec.Value) -> V raise @spec.DbError
 
 pub fn drop_column_sql(String, String) -> String
 
-pub fn drop_index_sql(String, String?, if_exists? : Bool, dialect? : @query.Dialect) -> String raise @moondb.DbError
+pub fn drop_index_sql(String, String?, if_exists? : Bool, dialect? : @spec.DialectSpec) -> String raise @spec.DbError
 
 pub fn drop_table_sql(String, if_exists? : Bool) -> String
 
-pub fn[T, V : @moondb.ToValue] field(String, ColumnType, (T) -> V, primary_key? : Bool, autoincrement? : Bool, nullable? : Bool, unique? : Bool, default? : String, checks? : Array[String], references? : (String, String), on_delete? : String, on_update? : String) -> Field[T]
+pub fn[T, V : @spec.ToValue] field(String, ColumnType, (T) -> V, primary_key? : Bool, autoincrement? : Bool, nullable? : Bool, unique? : Bool, default? : String, checks? : Array[String], references? : (String, String), on_delete? : String, on_update? : String) -> Field[T]
 
-pub fn[S, T, V : @moondb.ToValue] has_many(Model[T], String, (S) -> V) -> Relation[S, T]
+pub fn[S, T, V : @spec.ToValue] has_many(Model[T], String, (S) -> V) -> Relation[S, T]
 
 pub let identity_naming : Identity
 
-pub fn index(Array[String], name? : String, unique? : Bool) -> Index
+pub fn index(Array[String], name? : String, unique? : Bool, where_? : String?, expr? : String?, using_? : String?) -> Index
 
 pub fn index_name(TableSpec, Index) -> String
 
-pub fn[S, T, V : @moondb.ToValue] many_to_many(Model[T], junction~ : String, source_fk~ : String, target_fk~ : String, target_key~ : String, source_key~ : (S) -> V) -> ManyToMany[S, T]
+pub fn[S, T, V : @spec.ToValue] many_to_many(Model[T], junction~ : String, source_fk~ : String, target_fk~ : String, target_key~ : String, source_key~ : (S) -> V) -> ManyToMany[S, T]
 
 pub fn rename_column_sql(String, String, String) -> String
 
@@ -72,7 +72,7 @@ pub(all) struct Column {
   on_update : String?
 }
 pub fn Column::ddl(Self, inline_pk? : Bool) -> String
-pub fn Column::ddl_for(Self, @query.Dialect, inline_pk? : Bool) -> String
+pub fn Column::ddl_for(Self, @spec.DialectSpec, inline_pk? : Bool) -> String
 
 #derive(Eq)
 pub(all) enum ColumnType {
@@ -89,11 +89,14 @@ pub(all) enum ColumnType {
   TimeType
   UuidType
   JsonType
+  JsonbType
+  VectorType(Int32)
+  ArrayType(ColumnType)
   UserType(CustomColumnType)
 }
 pub fn ColumnType::equal(Self, Self) -> Bool
 pub fn ColumnType::not_equal(Self, Self) -> Bool
-pub fn ColumnType::sql_for(Self, @query.Dialect) -> String
+pub fn ColumnType::sql_for(Self, @spec.DialectSpec) -> String
 
 #derive(Eq)
 pub(all) struct CustomColumnType {
@@ -106,7 +109,7 @@ pub fn CustomColumnType::not_equal(Self, Self) -> Bool
 
 pub struct Field[T] {
   column : Column
-  encode : (T) -> @moondb.Value
+  encode : (T) -> @spec.Value
 }
 pub fn[T] Field::name(Self[T]) -> String
 
@@ -119,6 +122,9 @@ pub(all) struct Index {
   name : String?
   columns : Array[String]
   unique : Bool
+  where_ : String?
+  expr : String?
+  using_ : String?
 }
 pub fn Index::equal(Self, Self) -> Bool
 pub fn Index::not_equal(Self, Self) -> Bool
@@ -126,6 +132,7 @@ pub fn Index::to_repr(Self) -> @debug.Repr
 
 pub(all) enum LoadStrategy {
   SubqueryLoad
+  SelectInLoad
   JoinedLoad
   RaiseLoad
 }
@@ -136,66 +143,72 @@ pub struct ManyToMany[S, T] {
   source_fk : String
   target_fk : String
   target_key : String
-  source_key : (S) -> @moondb.Value
+  source_key : (S) -> @spec.Value
 }
-pub fn[S, T] ManyToMany::batch_sql(Self[S, T], Array[S]) -> (String, Array[@moondb.Value])
-pub fn[S, T] ManyToMany::joined_sql(Self[S, T], Array[S]) -> (String, Array[@moondb.Value])
+pub fn[S, T] ManyToMany::batch_sql(Self[S, T], Array[S]) -> (String, Array[@spec.Value])
+pub fn[S, T] ManyToMany::joined_sql(Self[S, T], Array[S]) -> (String, Array[@spec.Value])
 pub fn[S, T] ManyToMany::query(Self[S, T], S) -> @query.Select
-pub fn[S, T] ManyToMany::source_value(Self[S, T], S) -> @moondb.Value
+pub fn[S, T] ManyToMany::source_value(Self[S, T], S) -> @spec.Value
 
 pub struct Model[T] {
   table : String
   columns : Array[Column]
-  from_row : (@moondb.Row) -> T raise @moondb.DbError
-  to_columns : (T) -> Array[(String, @moondb.Value)]
+  from_row : (@spec.Row) -> T raise @spec.DbError
+  to_columns : (T) -> Array[(String, @spec.Value)]
   indexes : Array[Index]
-  filter : Array[(String, @moondb.Value)]
+  filter : Array[(String, @spec.Value)]
   joins : Array[(String, String)]
   projection : Array[String]
   parent : (String, Array[String], String)?
+  version_col : String?
+  soft_delete_col : String?
+  tenant_col : String?
   ident : Map[Int32, Map[String, T]]
 }
 pub fn[T] Model::column_names(Self[T]) -> Array[String]
 pub fn[T] Model::create_indexes_sql(Self[T], if_not_exists? : Bool) -> Array[String]
-pub fn[T] Model::create_indexes_sql_for(Self[T], @query.Dialect, if_not_exists? : Bool) -> Array[String]
+pub fn[T] Model::create_indexes_sql_for(Self[T], @spec.DialectSpec, if_not_exists? : Bool) -> Array[String]
 pub fn[T] Model::create_table_sql(Self[T], if_not_exists? : Bool) -> String
-pub fn[T] Model::create_table_sql_for(Self[T], @query.Dialect, if_not_exists? : Bool) -> String
+pub fn[T] Model::create_table_sql_for(Self[T], @spec.DialectSpec, if_not_exists? : Bool) -> String
 pub fn[T] Model::discriminate(Self[T], column~ : String, identity~ : String) -> Self[T]
-pub fn[T] Model::from_fields(String, Array[Field[T]], (@moondb.Row) -> T raise @moondb.DbError, indexes? : Array[Index]) -> Self[T]
+pub fn[T] Model::from_fields(String, Array[Field[T]], (@spec.Row) -> T raise @spec.DbError, indexes? : Array[Index], version_col? : String, soft_delete_col? : String, tenant_col? : String) -> Self[T]
 pub fn[T] Model::insert_of(Self[T], T) -> @query.Insert
 pub fn[T] Model::is_joined(Self[T]) -> Bool
 pub fn[T] Model::joined(Self[T], parent_table~ : String, parent_columns~ : Array[String], fk? : String) -> Self[T]
-pub fn[T] Model::map_row(Self[T], @moondb.Row) -> T raise @moondb.DbError
-pub fn[T] Model::map_rows(Self[T], Array[@moondb.Row]) -> Array[T] raise @moondb.DbError
-pub fn[T] Model::new(String, Array[Column], (@moondb.Row) -> T raise @moondb.DbError, (T) -> Array[(String, @moondb.Value)], indexes? : Array[Index]) -> Self[T]
+pub fn[T] Model::map_row(Self[T], @spec.Row) -> T raise @spec.DbError
+pub fn[T] Model::map_rows(Self[T], Array[@spec.Row]) -> Array[T] raise @spec.DbError
+pub fn[T] Model::new(String, Array[Column], (@spec.Row) -> T raise @spec.DbError, (T) -> Array[(String, @spec.Value)], indexes? : Array[Index], version_col? : String, soft_delete_col? : String, tenant_col? : String) -> Self[T]
 pub fn[T] Model::parent_fk(Self[T]) -> String
 pub fn[T] Model::parent_key(Self[T]) -> String
 pub fn[T] Model::parent_table(Self[T]) -> String
 pub fn[T] Model::parent_tables(Self[T]) -> Array[String]
 pub fn[T] Model::pk_columns(Self[T]) -> Array[String]
-pub fn[T] Model::pk_of(Self[T], T) -> Array[@moondb.Value]
+pub fn[T] Model::pk_of(Self[T], T) -> Array[@spec.Value]
 pub fn[T] Model::select(Self[T]) -> @query.Select
 pub fn[T] Model::spec(Self[T]) -> TableSpec
-pub fn[T] Model::split_columns(Self[T], Array[(String, @moondb.Value)]) -> Array[(String, Array[(String, @moondb.Value)])]
+pub fn[T] Model::split_columns(Self[T], Array[(String, @spec.Value)]) -> Array[(String, Array[(String, @spec.Value)])]
 pub fn[T] Model::table_descriptor(Self[T]) -> @query.Table
+pub fn[T] Model::with_soft_delete(Self[T], String) -> Self[T]
+pub fn[T] Model::with_tenant(Self[T], String) -> Self[T]
+pub fn[T] Model::with_version(Self[T], String) -> Self[T]
 
 pub struct Relation[S, T] {
   target : Model[T]
   key_column : String
-  source_key : (S) -> @moondb.Value
+  source_key : (S) -> @spec.Value
   to_many : Bool
 }
 pub fn[S, T] Relation::batch_query(Self[S, T], Array[S]) -> @query.Select
-pub fn[S, T] Relation::joined_sql(Self[S, T], Array[S]) -> (String, Array[@moondb.Value])
+pub fn[S, T] Relation::joined_sql(Self[S, T], Array[S]) -> (String, Array[@spec.Value])
 pub fn[S, T] Relation::query(Self[S, T], S) -> @query.Select
-pub fn[S, T] Relation::source_value(Self[S, T], S) -> @moondb.Value
+pub fn[S, T] Relation::source_value(Self[S, T], S) -> @spec.Value
 
 pub(all) struct Schema {
   tables : Array[TableSpec]
 }
 pub fn Schema::names(Self) -> Array[String]
 pub fn Schema::new(Array[TableSpec]) -> Self
-pub fn Schema::snapshot(Self, @query.Dialect) -> String
+pub fn Schema::snapshot(Self, @spec.DialectSpec) -> String
 pub fn Schema::table(Self, String) -> TableSpec?
 
 pub(all) struct SnakeCase {
@@ -219,6 +232,6 @@ pub(open) trait NamingStrategy {
 }
 
 pub(open) trait TypeCodec {
-  fn encode(Self) -> @moondb.Value
-  fn decode(@moondb.Value) -> Self raise @moondb.DbError
+  fn encode(Self) -> @spec.Value
+  fn decode(@spec.Value) -> Self raise @spec.DbError
 }

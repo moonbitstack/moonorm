@@ -13,6 +13,8 @@ fn render(v : @moondb.Value) -> String {
     Int(n) => "Int(\{n})"
     Int64(n) => "Int64(\{n})"
     Double(d) => "Double(\{d})"
+    Float(f) => f.to_double().to_string()
+    Vector(vs) => "[" + vs.length().to_string() + "d]"
     Text(s) => "Text(\"\{s}\")"
     Blob(b) => "Blob(\{b.length()} bytes)"
     Time(s) => "Time(\"\{s}\")"
@@ -34,14 +36,14 @@ fn main {
   // (name = ? OR name = ?) AND NOT (banned = ?), ANDed with a flat eq().
   let tree : @moonorm.Predicate = And([
     Or([
-      Cmp(column="name", op="=", val=@moondb.Text("lfanke")),
-      Cmp(column="name", op="=", val=@moondb.Text("heke1228")),
+      Cmp(column="name", op="=", val=@moondb.Value::Text("lfanke")),
+      Cmp(column="name", op="=", val=@moondb.Value::Text("heke1228")),
     ]),
-    Not(Cmp(column="banned", op="=", val=@moondb.Bool(true))),
+    Not(Cmp(column="banned", op="=", val=@moondb.Value::Bool(true))),
   ])
   let (sql, params) = @moonorm.select("users")
     .column("id")
-    .eq("active", @moondb.Bool(true))
+    .eq("active", @moondb.Value::Bool(true))
     .where_pred(tree)
     .build()
   println("-- and/or/not predicate tree")
@@ -51,7 +53,11 @@ fn main {
   // InList renders a parameterised IN; an empty list constant-folds.
   let inpred : @moonorm.Predicate = InList(
     column="id",
-    vals=[@moondb.Int(233), @moondb.Int(23333), @moondb.Int(66666)],
+    vals=[
+      @moondb.Value::Int(233),
+      @moondb.Value::Int(23333),
+      @moondb.Value::Int(66666),
+    ],
     negated=false,
   )
   let (isql, iparams) = inpred.build()

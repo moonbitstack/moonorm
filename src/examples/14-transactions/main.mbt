@@ -13,15 +13,15 @@ fn main {
     let sess = @moonorm.Session::new(drv)
 
     // A baseline row, outside any transaction.
-    sess.add(@moonorm.insert("t").set("n", @moondb.Int(233))) |> ignore
+    sess.add(@moonorm.insert("t").set("n", @moondb.Value::Int(233))) |> ignore
     println(
       "start:          rows=\{drv.row_count()} in_tx=\{drv.in_transaction()}",
     )
 
     // Roll back: everything since begin() is discarded.
     sess.begin()
-    sess.add(@moonorm.insert("t").set("n", @moondb.Int(23333))) |> ignore
-    sess.add(@moonorm.insert("t").set("n", @moondb.Int(66666))) |> ignore
+    sess.add(@moonorm.insert("t").set("n", @moondb.Value::Int(23333))) |> ignore
+    sess.add(@moonorm.insert("t").set("n", @moondb.Value::Int(66666))) |> ignore
     println(
       "inside tx:      rows=\{drv.row_count()} in_tx=\{drv.in_transaction()}",
     )
@@ -32,7 +32,7 @@ fn main {
 
     // Commit: everything since begin() is kept.
     sess.begin()
-    sess.add(@moonorm.insert("t").set("n", @moondb.Int(233))) |> ignore
+    sess.add(@moonorm.insert("t").set("n", @moondb.Value::Int(233))) |> ignore
     sess.commit()
     println(
       "after commit:   rows=\{drv.row_count()} in_tx=\{drv.in_transaction()}",

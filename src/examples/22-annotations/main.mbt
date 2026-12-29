@@ -27,7 +27,9 @@ fn same(what : String, generated : String, hand : String) -> Unit {
 
 ///|
 fn main {
-  let dialects : Array[@moonorm.Dialect] = [Sqlite, Postgres, Mysql]
+  let dialects : Array[@moonorm.DialectSpec] = [
+    @moonorm.sqlite_spec, @moonorm.postgres_spec, @moonorm.mysql_spec,
+  ]
   println("-- CREATE TABLE, per dialect")
   for d in dialects {
     let sql = Team::model().create_table_sql_for(d)

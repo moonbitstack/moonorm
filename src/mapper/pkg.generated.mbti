@@ -2,17 +2,17 @@
 package "moonbitstack/moonorm/mapper"
 
 import {
-  "moonbitstack/moondb",
+  "moonbitstack/moondb/spec",
 }
 
 // Values
-pub fn[T : @moondb.FromValue] column(@moondb.Row, String) -> T raise @moondb.DbError
+pub fn[T : @spec.FromValue] column(@spec.Row, String) -> T raise @spec.DbError
 
-pub fn[T : @moondb.FromValue] first(@moondb.Row) -> T raise @moondb.DbError
+pub fn[T : @spec.FromValue] first(@spec.Row) -> T raise @spec.DbError
 
-pub fn one(Array[@moondb.Row]) -> @moondb.Row raise @moondb.DbError
+pub fn one(Array[@spec.Row]) -> @spec.Row raise @spec.DbError
 
-pub fn optional(Array[@moondb.Row]) -> @moondb.Row? raise @moondb.DbError
+pub fn optional(Array[@spec.Row]) -> @spec.Row? raise @spec.DbError
 
 // Errors
 

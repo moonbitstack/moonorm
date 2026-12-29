@@ -77,14 +77,16 @@ pub fn Revision::check(
   for i in 0..<revisions.length() {
     for j in 0..<revisions.length() {
       if i != j && revisions[i].id == revisions[j].id {
-        raise @moondb.QueryError("duplicate revision id: " + revisions[i].id)
+        raise @moondb.DbError::QueryError(
+          "duplicate revision id: " + revisions[i].id,
+        )
       }
     }
   }
   for r in revisions {
     for parent in r.parents {
       if Revision::find(revisions, parent) is None {
-        raise @moondb.QueryError(
+        raise @moondb.DbError::QueryError(
           "revision " + r.id + " names a parent that does not exist: " + parent,
         )
       }
@@ -180,7 +182,7 @@ pub fn Revision::order(
       }
     }
     if picked < 0 {
-      raise @moondb.QueryError(
+      raise @moondb.DbError::QueryError(
         "the revision graph has a cycle among: " +
         remaining.map(r => r.id).join(", "),
       )
@@ -219,7 +221,7 @@ pub fn Revision::pending(
     if ready {
       out.push(id)
     } else {
-      raise @moondb.QueryError(
+      raise @moondb.DbError::QueryError(
         "revision " + id + " cannot be applied: its parents are not applied",
       )
     }
@@ -260,7 +262,7 @@ pub fn Revision::resolve(
   if target == "head" || target == "heads" {
     let heads = revision_heads(revisions)
     if target == "head" && heads.length() > 1 {
-      raise @moondb.QueryError(
+      raise @moondb.DbError::QueryError(
         "the history has " +
         heads.length().to_string() +
         " heads (" +
@@ -279,7 +281,7 @@ pub fn Revision::resolve(
     return out
   }
   if Revision::find(revisions, target) is None {
-    raise @moondb.QueryError("unknown revision: " + target)
+    raise @moondb.DbError::QueryError("unknown revision: " + target)
   }
   Revision::ancestors(revisions, target)
 }
