@@ -79,9 +79,9 @@ pub fn vector_distance(String, FixedArray[Float], metric? : DistanceMetric, dial
 
 pub fn vector_literal(FixedArray[Float]) -> String
 
-pub fn window_frame(FrameUnit, FrameBound, FrameBound, exclude? : FrameExclude?) -> WindowFrame
+pub fn window_frame(FrameUnit, FrameBound, FrameBound, exclude? : FrameExclude) -> WindowFrame
 
-pub fn window_spec(partition_by? : Array[String], order_by? : Array[(String, Order)], frame? : WindowFrame?, base? : String?) -> WindowSpec
+pub fn window_spec(partition_by? : Array[String], order_by? : Array[(String, Order)], frame? : WindowFrame, base? : String) -> WindowSpec
 
 // Errors
 
@@ -300,7 +300,7 @@ pub fn Select::label(Self, String, String) -> Self
 pub fn[S : AsSource] Select::left_join(Self, S, String) -> Self
 pub fn Select::left_join_lateral(Self, Self, String, on? : String) -> Self
 pub fn Select::limit(Self, Int32) -> Self
-pub fn Select::nearest(Self, String, FixedArray[Float], metric? : DistanceMetric, k? : Int32?, max_distance? : Double?) -> Self
+pub fn Select::nearest(Self, String, FixedArray[Float], metric? : DistanceMetric, k? : Int32, max_distance? : Double) -> Self
 pub fn Select::offset(Self, Int32) -> Self
 pub fn Select::order_by(Self, String, Order, nulls? : Nulls) -> Self
 pub fn[T] Select::order_hybrid(Self, Hybrid[T], Order, table? : String) -> Self raise @spec.DbError
@@ -320,7 +320,7 @@ pub fn Select::where_not_in(Self, String, Self) -> Self
 pub fn Select::where_not_in_values(Self, String, Array[@spec.Value]) -> Self
 pub fn Select::where_pred(Self, Predicate) -> Self
 pub fn Select::where_regexp(Self, String, String, dialect? : @spec.DialectSpec) -> Self
-pub fn Select::window(Self, String, partition_by? : Array[String], order_by? : Array[(String, Order)], frame? : WindowFrame?, as_? : String) -> Self
+pub fn Select::window(Self, String, partition_by? : Array[String], order_by? : Array[(String, Order)], frame? : WindowFrame, as_? : String) -> Self
 pub fn Select::window_def(Self, String, WindowSpec) -> Self
 pub fn Select::window_over(Self, String, String, as_? : String) -> Self
 pub fn Select::with_cte(Self, String, Self) -> Self

@@ -223,7 +223,7 @@ pub fn[T] Session::force_delete_record(
 pub fn[T] Session::with_trashed(
   self : Session,
   model : @schema.Model[T],
-  stmt~ : @query.Select? = None,
+  stmt? : @query.Select,
 ) -> Array[T] raise @moondb.DbError {
   let mut q = match stmt {
     Some(s) => s
@@ -242,7 +242,7 @@ pub fn[T] Session::with_trashed(
 pub fn[T] Session::only_trashed(
   self : Session,
   model : @schema.Model[T],
-  stmt~ : @query.Select? = None,
+  stmt? : @query.Select,
 ) -> Array[T] raise @moondb.DbError {
   let col = match model.soft_delete_col {
     Some(c) => c

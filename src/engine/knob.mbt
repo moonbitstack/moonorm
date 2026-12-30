@@ -45,11 +45,11 @@ pub fn OrmConfig::production() -> OrmConfig {
 /// `@moonknob.Merge` (`Wins::Extra`).
 pub fn OrmConfig::merge(
   base : OrmConfig,
-  default_page_size~ : Int32? = None,
-  max_page_size~ : Int32? = None,
-  in_batch_size~ : Int32? = None,
-  echo_sql~ : Bool? = None,
-  lock_timeout_ms~ : Int32? = None,
+  default_page_size? : Int32,
+  max_page_size? : Int32,
+  in_batch_size? : Int32,
+  echo_sql? : Bool,
+  lock_timeout_ms? : Int32,
 ) -> OrmConfig {
   let m = @moonknob.Merge::new(@moonknob.Wins::Extra)
   {

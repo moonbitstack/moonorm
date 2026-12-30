@@ -56,7 +56,7 @@ pub(all) struct OrmConfig {
 }
 pub fn OrmConfig::default() -> Self
 pub fn OrmConfig::equal(Self, Self) -> Bool
-pub fn OrmConfig::merge(Self, default_page_size? : Int32?, max_page_size? : Int32?, in_batch_size? : Int32?, echo_sql? : Bool?, lock_timeout_ms? : Int32?) -> Self
+pub fn OrmConfig::merge(Self, default_page_size? : Int32, max_page_size? : Int32, in_batch_size? : Int32, echo_sql? : Bool, lock_timeout_ms? : Int32) -> Self
 pub fn OrmConfig::not_equal(Self, Self) -> Bool
 pub fn OrmConfig::production() -> Self
 pub fn OrmConfig::to_repr(Self) -> @debug.Repr

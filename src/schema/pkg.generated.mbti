@@ -19,7 +19,7 @@ pub fn column(String, ColumnType, primary_key? : Bool, autoincrement? : Bool, nu
 
 pub fn columns_of_model(@moonmodel.Model, naming? : &NamingStrategy) -> Array[Column]
 
-pub fn create_index_sql(String, String, Array[String], unique? : Bool, if_not_exists? : Bool, where_? : String?, expr? : String?, using_? : String?, dialect? : @spec.DialectSpec) -> String
+pub fn create_index_sql(String, String, Array[String], unique? : Bool, if_not_exists? : Bool, where_? : String, expr? : String, using_? : String, dialect? : @spec.DialectSpec) -> String
 
 pub fn create_table_sql(String, Array[Column], @spec.DialectSpec, if_not_exists? : Bool) -> String
 
@@ -39,7 +39,7 @@ pub fn[S, T, V : @spec.ToValue] has_many(Model[T], String, (S) -> V) -> Relation
 
 pub let identity_naming : Identity
 
-pub fn index(Array[String], name? : String, unique? : Bool, where_? : String?, expr? : String?, using_? : String?) -> Index
+pub fn index(Array[String], name? : String, unique? : Bool, where_? : String, expr? : String, using_? : String) -> Index
 
 pub fn index_name(TableSpec, Index) -> String
 

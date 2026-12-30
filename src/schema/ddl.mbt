@@ -55,9 +55,9 @@ pub fn create_index_sql(
   columns : Array[String],
   unique~ : Bool = false,
   if_not_exists~ : Bool = false,
-  where_~ : String? = None,
-  expr~ : String? = None,
-  using_~ : String? = None,
+  where_? : String,
+  expr? : String,
+  using_? : String,
   dialect~ : @query.DialectSpec = @query.sqlite_spec,
 ) -> String {
   let using_clause = match using_ {

@@ -1,7 +1,7 @@
 ///|
 test "OR17 OrmConfig @moonknob merge and 8-dialect DSN parsing" {
   let base = OrmConfig::production()
-  let merged = base.merge(default_page_size=Some(10), echo_sql=Some(true))
+  let merged = base.merge(default_page_size=10, echo_sql=true)
   assert_eq(merged.default_page_size, 10)
   assert_eq(merged.max_page_size, 500)
   assert_eq(merged.in_batch_size, 500)

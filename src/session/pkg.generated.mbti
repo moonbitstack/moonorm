@@ -18,7 +18,7 @@ pub fn dirty_columns(Array[(String, @spec.Value)], Array[(String, @spec.Value)],
 
 pub fn encode_cursor(@spec.Value, @spec.Value) -> PageCursor
 
-pub fn seek_select(@query.Select, String, String, cursor? : PageCursor?, desc? : Bool, size? : Int32) -> @query.Select
+pub fn seek_select(@query.Select, String, String, cursor? : PageCursor, desc? : Bool, size? : Int32) -> @query.Select
 
 pub fn soft_delete_scope(col? : String, only_trashed? : Bool) -> SoftDeleteScope
 
@@ -97,10 +97,10 @@ pub async fn[S, T] AsyncSession::load_one_batch(Self, Array[S], @schema.Relation
 pub async fn[T] AsyncSession::merge(Self, @schema.Model[T], T) -> T
 pub async fn AsyncSession::modify(Self, @query.Update) -> @spec.ExecResult raise @spec.DbError
 pub async fn AsyncSession::modify_versioned(Self, @query.Update, what? : String) -> @spec.ExecResult
-pub fn AsyncSession::new(&@spec.AsyncDriver, dialect? : @spec.DialectSpec?) -> Self
+pub fn AsyncSession::new(&@spec.AsyncDriver, dialect? : @spec.DialectSpec) -> Self
 pub fn AsyncSession::off_all(Self) -> Unit
 pub fn AsyncSession::on(Self, HookEvent, (HookContext) -> Unit raise @spec.DbError) -> Unit
-pub async fn[T] AsyncSession::paginate_cursor(Self, @schema.Model[T], @query.Select, String, String, (T) -> @spec.Value, (T) -> @spec.Value, cursor? : PageCursor?, size? : Int32, desc? : Bool) -> CursorPage[T] raise @spec.DbError
+pub async fn[T] AsyncSession::paginate_cursor(Self, @schema.Model[T], @query.Select, String, String, (T) -> @spec.Value, (T) -> @spec.Value, cursor? : PageCursor, size? : Int32, desc? : Bool) -> CursorPage[T] raise @spec.DbError
 pub async fn[T] AsyncSession::paginate_offset(Self, @schema.Model[T], @query.Select, page? : Int32, size? : Int32, max_size? : Int32) -> Page[T] raise @spec.DbError
 pub fn AsyncSession::pending_count(Self) -> Int32
 pub async fn AsyncSession::query(Self, String, Array[@spec.Value]) -> Array[@spec.Row] raise @spec.DbError
@@ -120,7 +120,7 @@ pub async fn[T] AsyncSession::stream_as(Self, @schema.Model[T], @query.Select) -
 pub async fn AsyncSession::transaction(Self, async () -> Unit raise @spec.DbError) -> Unit raise @spec.DbError
 pub fn[T] AsyncSession::update_record(Self, @schema.Model[T], T) -> Unit raise @spec.DbError
 pub async fn[T] AsyncSession::update_versioned(Self, @schema.Model[T], T) -> @spec.ExecResult
-pub async fn[D : @spec.AsyncDriver, T] AsyncSession::with_pool(@apool.AsyncPool[D], async (Self) -> T raise @spec.DbError, dialect? : @spec.DialectSpec?) -> T raise @spec.DbError
+pub async fn[D : @spec.AsyncDriver, T] AsyncSession::with_pool(@apool.AsyncPool[D], async (Self) -> T raise @spec.DbError, dialect? : @spec.DialectSpec) -> T raise @spec.DbError
 pub fn AsyncSession::with_tenant(Self, String) -> Self
 pub impl @moonsync.AsyncClosable for AsyncSession
 
@@ -253,11 +253,11 @@ pub fn[S, T] Session::load_one_batch(Self, Array[S], @schema.Relation[S, T], str
 pub fn[T] Session::merge(Self, @schema.Model[T], T) -> T raise
 pub fn Session::modify(Self, @query.Update) -> @spec.ExecResult raise @spec.DbError
 pub fn Session::modify_versioned(Self, @query.Update, what? : String) -> @spec.ExecResult raise
-pub fn Session::new(&@spec.Driver, dialect? : @spec.DialectSpec?) -> Self
+pub fn Session::new(&@spec.Driver, dialect? : @spec.DialectSpec) -> Self
 pub fn Session::off_all(Self) -> Unit
 pub fn Session::on(Self, HookEvent, (HookContext) -> Unit raise @spec.DbError) -> Unit
-pub fn[T] Session::only_trashed(Self, @schema.Model[T], stmt? : @query.Select?) -> Array[T] raise @spec.DbError
-pub fn[T] Session::paginate_cursor(Self, @schema.Model[T], @query.Select, String, String, (T) -> @spec.Value, (T) -> @spec.Value, cursor? : PageCursor?, size? : Int32, desc? : Bool) -> CursorPage[T] raise @spec.DbError
+pub fn[T] Session::only_trashed(Self, @schema.Model[T], stmt? : @query.Select) -> Array[T] raise @spec.DbError
+pub fn[T] Session::paginate_cursor(Self, @schema.Model[T], @query.Select, String, String, (T) -> @spec.Value, (T) -> @spec.Value, cursor? : PageCursor, size? : Int32, desc? : Bool) -> CursorPage[T] raise @spec.DbError
 pub fn[T] Session::paginate_offset(Self, @schema.Model[T], @query.Select, page? : Int32, size? : Int32, max_size? : Int32) -> Page[T] raise @spec.DbError
 pub fn Session::pending_count(Self) -> Int32
 pub fn Session::query(Self, String, Array[@spec.Value]) -> Array[@spec.Row] raise @spec.DbError
@@ -282,7 +282,7 @@ pub fn[T] Session::update_versioned(Self, @schema.Model[T], T) -> @spec.ExecResu
 pub fn[D : @spec.Driver, T] Session::with_pool(@pool.Pool[D], (Self) -> T raise, dialect? : @spec.DialectSpec) -> T raise
 pub fn Session::with_scope(Self, &QueryScope) -> Self
 pub fn Session::with_tenant(Self, String) -> Self
-pub fn[T] Session::with_trashed(Self, @schema.Model[T], stmt? : @query.Select?) -> Array[T] raise @spec.DbError
+pub fn[T] Session::with_trashed(Self, @schema.Model[T], stmt? : @query.Select) -> Array[T] raise @spec.DbError
 pub impl @moonsync.Closable for Session
 
 #derive(Eq, @debug.Debug)

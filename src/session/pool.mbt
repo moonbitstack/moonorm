@@ -15,5 +15,5 @@ pub fn[D : @moondb.Driver, T] Session::with_pool(
 ) -> T raise {
   let conn = pool.acquire()
   defer pool.release(conn)
-  f(Session::new(conn, dialect=Some(dialect)))
+  f(Session::new(conn, dialect~))
 }

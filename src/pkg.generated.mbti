@@ -84,7 +84,7 @@ pub fn[T] hybrid(String, String, (T) -> @spec.Value) -> @query.Hybrid[T]
 
 pub let identity_naming : @schema.Identity
 
-pub fn index(Array[String], name? : String, unique? : Bool, where_? : String?, expr? : String?, using_? : String?) -> @schema.Index
+pub fn index(Array[String], name? : String, unique? : Bool, where_? : String, expr? : String, using_? : String) -> @schema.Index
 
 pub fn index_ddl(String, String, Array[String], unique? : Bool) -> String
 
@@ -158,7 +158,7 @@ pub fn revisions_table_sql(String) -> String raise @spec.DbError
 
 pub fn rewrite_placeholders(String, @spec.DialectSpec) -> String
 
-pub fn seek_select(@query.Select, String, String, cursor? : @session.PageCursor?, desc? : Bool, size? : Int32) -> @query.Select
+pub fn seek_select(@query.Select, String, String, cursor? : @session.PageCursor, desc? : Bool, size? : Int32) -> @query.Select
 
 pub fn[S : @query.AsSource] select(S) -> @query.Select
 
@@ -194,9 +194,9 @@ pub fn vector_distance(String, FixedArray[Float], metric? : @query.DistanceMetri
 
 pub fn vector_literal(FixedArray[Float]) -> String
 
-pub fn window_frame(@query.FrameUnit, @query.FrameBound, @query.FrameBound, exclude? : @query.FrameExclude?) -> @query.WindowFrame
+pub fn window_frame(@query.FrameUnit, @query.FrameBound, @query.FrameBound, exclude? : @query.FrameExclude) -> @query.WindowFrame
 
-pub fn window_spec(partition_by? : Array[String], order_by? : Array[(String, @query.Order)], frame? : @query.WindowFrame?, base? : String?) -> @query.WindowSpec
+pub fn window_spec(partition_by? : Array[String], order_by? : Array[(String, @query.Order)], frame? : @query.WindowFrame, base? : String) -> @query.WindowSpec
 
 // Errors
 

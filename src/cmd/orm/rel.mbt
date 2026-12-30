@@ -64,10 +64,10 @@ fn emit_extra(
         parts.push("unique=true")
       }
       if a.str("where") is Some(w) {
-        parts.push("where_=Some(\{quoted(w)})")
+        parts.push("where_=\{quoted(w)}")
       }
       if a.str("using") is Some(u) {
-        parts.push("using_=Some(\{quoted(u)})")
+        parts.push("using_=\{quoted(u)}")
       }
       indexes.push("@moonorm.index(\{parts.join(", ")})")
     }

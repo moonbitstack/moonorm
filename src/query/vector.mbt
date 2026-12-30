@@ -84,8 +84,8 @@ pub fn Select::nearest(
   col : String,
   query : FixedArray[Float],
   metric~ : DistanceMetric = Cosine,
-  k~ : Int32? = None,
-  max_distance~ : Double? = None,
+  k? : Int32,
+  max_distance? : Double,
 ) -> Select {
   let s = self.dup()
   s.nearest_ = Some({ col, query, metric, k, max_distance, })

@@ -319,7 +319,7 @@ pub fn Engine::session(
   self : Engine,
   driver : &@moondb.Driver,
 ) -> @session.Session {
-  @session.Session::new(driver, dialect=Some(self.dsn.dialect))
+  @session.Session::new(driver, dialect=self.dsn.dialect)
 }
 
 ///|
@@ -328,7 +328,7 @@ pub fn Engine::async_session(
   self : Engine,
   driver : &@moondb.AsyncDriver,
 ) -> @session.AsyncSession {
-  @session.AsyncSession::new(driver, dialect=Some(self.dsn.dialect))
+  @session.AsyncSession::new(driver, dialect=self.dsn.dialect)
 }
 
 ///|

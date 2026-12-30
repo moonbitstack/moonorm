@@ -175,7 +175,7 @@ pub fn seek_select(
   stmt : @query.Select,
   sort_col : String,
   pk_col : String,
-  cursor~ : PageCursor? = None,
+  cursor? : PageCursor,
   desc~ : Bool = false,
   size~ : Int32 = 20,
 ) -> @query.Select {
@@ -236,12 +236,12 @@ pub fn[T] Session::paginate_cursor(
   pk_col : String,
   sort_key : (T) -> @moondb.Value,
   pk_key : (T) -> @moondb.Value,
-  cursor~ : PageCursor? = None,
+  cursor? : PageCursor,
   size~ : Int32 = 20,
   desc~ : Bool = false,
 ) -> CursorPage[T] raise @moondb.DbError {
   let s = if size < 1 { 1 } else { size }
-  let q = seek_select(stmt, sort_col, pk_col, cursor~, desc~, size=s)
+  let q = seek_select(stmt, sort_col, pk_col, cursor?, desc~, size=s)
   let rows = self.fetch_as(model, q)
   let has_more = rows.length() > s
   let items = if has_more { rows[:s].to_owned() } else { rows }
@@ -287,12 +287,12 @@ pub async fn[T] AsyncSession::paginate_cursor(
   pk_col : String,
   sort_key : (T) -> @moondb.Value,
   pk_key : (T) -> @moondb.Value,
-  cursor~ : PageCursor? = None,
+  cursor? : PageCursor,
   size~ : Int32 = 20,
   desc~ : Bool = false,
 ) -> CursorPage[T] raise @moondb.DbError {
   let s = if size < 1 { 1 } else { size }
-  let q = seek_select(stmt, sort_col, pk_col, cursor~, desc~, size=s)
+  let q = seek_select(stmt, sort_col, pk_col, cursor?, desc~, size=s)
   let rows = self.fetch_as(model, q)
   let has_more = rows.length() > s
   let items = if has_more { rows[:s].to_owned() } else { rows }

@@ -60,7 +60,7 @@ fn main {
   // begin_with issues those statements around the transaction bracket.
   try {
     let drv = @moondb.MockDriver::new()
-    let sess = @moonorm.Session::new(drv, dialect=Some(@moonorm.postgres_spec))
+    let sess = @moonorm.Session::new(drv, dialect=@moonorm.postgres_spec)
     sess.begin_with(serializable)
     sess.add(@moonorm.insert("t").set("n", @moondb.Value::Int(233))) |> ignore
     sess.commit()

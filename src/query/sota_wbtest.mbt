@@ -1,11 +1,6 @@
 ///|
 test "OR10 window frame, named window, filter_agg, grouping sets, materialized CTE, sqlserver OFFSET FETCH" {
-  let frame = window_frame(
-    Rows,
-    Preceding(6),
-    CurrentRow,
-    exclude=Some(NoOthers),
-  )
+  let frame = window_frame(Rows, Preceding(6), CurrentRow, exclude=NoOthers)
   let q = select("events")
     .with_materialized(
       "active",
@@ -21,7 +16,7 @@ test "OR10 window frame, named window, filter_agg, grouping sets, materialized C
       "AVG(latency)",
       partition_by=["tenant_id"],
       order_by=[("ts", Asc)],
-      frame=Some(frame),
+      frame~,
       as_="avg7",
     )
     .window_def("w", window_spec(partition_by=["tenant_id"]))
@@ -132,7 +127,7 @@ test "OR19 vector distance and Select::nearest across dialects" {
   assert_eq(ch_d, "cosineDistance(emb, ?)")
   let (sql, params) = select("docs")
     .eq("tenant_id", @moondb.Value::Text("t1"))
-    .nearest("emb", q, metric=Cosine, k=Some(5), max_distance=Some(0.3))
+    .nearest("emb", q, metric=Cosine, k=5, max_distance=0.3)
     .build_for(postgres_spec)
   assert_true(sql.contains("tenant_id = $1"))
   assert_true(sql.contains("(emb <=> $2::vector) <= $3"))

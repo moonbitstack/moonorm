@@ -44,7 +44,7 @@ pub fn window_frame(
   unit : FrameUnit,
   start : FrameBound,
   end : FrameBound,
-  exclude~ : FrameExclude? = None,
+  exclude? : FrameExclude,
 ) -> WindowFrame {
   { unit, start, end, exclude, }
 }
@@ -95,8 +95,8 @@ pub(all) struct WindowSpec {
 pub fn window_spec(
   partition_by~ : Array[String] = [],
   order_by~ : Array[(String, Order)] = [],
-  frame~ : WindowFrame? = None,
-  base~ : String? = None,
+  frame? : WindowFrame,
+  base? : String,
 ) -> WindowSpec {
   { partition_by, order_by, frame, base, }
 }
@@ -139,10 +139,10 @@ pub fn Select::window(
   expr : String,
   partition_by~ : Array[String] = [],
   order_by~ : Array[(String, Order)] = [],
-  frame~ : WindowFrame? = None,
+  frame? : WindowFrame,
   as_~ : String = "",
 ) -> Select {
-  let ws = window_spec(partition_by~, order_by~, frame~)
+  let ws = window_spec(partition_by~, order_by~, frame?)
   let over = expr + " OVER (" + render_window_spec(ws) + ")"
   self.raw(if as_ == "" { over } else { over + " AS " + as_ })
 }

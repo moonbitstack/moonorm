@@ -118,7 +118,7 @@ test "begin_with: read_uncommitted is put back too, and @query.postgres_spec nee
   ])
   // `SET TRANSACTION` lasts exactly one transaction, so nothing is undone.
   let pg = SpyDriver::new([])
-  let pg_sess = Session::new(pg, dialect=Some(@query.postgres_spec))
+  let pg_sess = Session::new(pg, dialect=@query.postgres_spec)
   pg_sess.begin_with({ isolation: None, read_only: true, })
   pg_sess.commit()
   assert_eq(pg.log, ["BEGIN", "SET TRANSACTION READ ONLY", "COMMIT"])

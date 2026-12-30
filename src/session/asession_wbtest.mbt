@@ -139,7 +139,7 @@ async test "async session: begin_with read_only puts query_only back when it end
   ])
   // On a backend whose read-only marker lasts one transaction there is nothing to undo.
   let pg = AsyncSpyDriver::new([])
-  let pg_sess = AsyncSession::new(pg, dialect=Some(@query.postgres_spec))
+  let pg_sess = AsyncSession::new(pg, dialect=@query.postgres_spec)
   pg_sess.begin_with({ isolation: None, read_only: true, })
   pg_sess.rollback()
   assert_eq(pg.log, ["BEGIN", "SET TRANSACTION READ ONLY", "ROLLBACK"])

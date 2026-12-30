@@ -10,7 +10,7 @@ pub struct Session {
 /// Wrap a connected driver in a session. Defaults to `driver.dialect().spec()`.
 pub fn Session::new(
   driver : &@moondb.Driver,
-  dialect~ : @query.DialectSpec? = None,
+  dialect? : @query.DialectSpec,
 ) -> Session {
   let spec = match dialect {
     Some(d) => d

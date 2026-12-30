@@ -10,7 +10,7 @@ pub struct AsyncSession {
 /// Wrap a connected async driver in a session. Defaults to `driver.dialect().spec()`.
 pub fn AsyncSession::new(
   driver : &@moondb.AsyncDriver,
-  dialect~ : @query.DialectSpec? = None,
+  dialect? : @query.DialectSpec,
 ) -> AsyncSession {
   let spec = match dialect {
     Some(d) => d
@@ -367,7 +367,7 @@ pub impl @moonsync.AsyncClosable for AsyncSession with fn close_async(
 pub async fn[D : @moondb.AsyncDriver, T] AsyncSession::with_pool(
   pool : @apool.AsyncPool[D],
   f : async (AsyncSession) -> T raise @moondb.DbError,
-  dialect~ : @query.DialectSpec? = None,
+  dialect? : @query.DialectSpec,
 ) -> T raise @moondb.DbError {
-  pool.with_conn(conn => f(AsyncSession::new(conn, dialect~)))
+  pool.with_conn(conn => f(AsyncSession::new(conn, dialect?)))
 }

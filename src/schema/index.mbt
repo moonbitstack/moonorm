@@ -23,9 +23,9 @@ pub fn index(
   columns : Array[String],
   name? : String,
   unique~ : Bool = false,
-  where_~ : String? = None,
-  expr~ : String? = None,
-  using_~ : String? = None,
+  where_? : String,
+  expr? : String,
+  using_? : String,
 ) -> Index {
   { name, columns, unique, where_, expr, using_, }
 }
@@ -44,9 +44,9 @@ pub fn[T] Model::create_indexes_sql_for(
       ix.columns,
       unique=ix.unique,
       if_not_exists~,
-      where_=ix.where_,
-      expr=ix.expr,
-      using_=ix.using_,
+      where_?=ix.where_,
+      expr?=ix.expr,
+      using_?=ix.using_,
       dialect~,
     )
   })

@@ -28,7 +28,7 @@ test "OR20 PageCursor round-trip and seek_select" {
     @query.select("posts"),
     "created_at",
     "id",
-    cursor=Some(cur),
+    cursor=cur,
     size=10,
   )
   let (sql, params) = q.build()

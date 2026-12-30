@@ -334,10 +334,10 @@ test "begin_nested: release and rollback are idempotent and terminal" {
 test "begin_with: SET TRANSACTION lands after BEGIN on @query.postgres_spec, before it on @query.mysql_spec" {
   let opts = { isolation: Some(Serializable), read_only: false, }
   let pg = SpyDriver::new([])
-  Session::new(pg, dialect=Some(@query.postgres_spec)).begin_with(opts)
+  Session::new(pg, dialect=@query.postgres_spec).begin_with(opts)
   assert_eq(pg.log, ["BEGIN", "SET TRANSACTION ISOLATION LEVEL SERIALIZABLE"])
   let my = SpyDriver::new([])
-  Session::new(my, dialect=Some(@query.mysql_spec)).begin_with(opts)
+  Session::new(my, dialect=@query.mysql_spec).begin_with(opts)
   assert_eq(my.log, ["SET TRANSACTION ISOLATION LEVEL SERIALIZABLE", "BEGIN"])
 }
 
@@ -601,10 +601,10 @@ test "a session renders statements for its dialect" {
   ignore(Session::new(lite).add(upsert()))
   assert_true(lite.log[0].contains("ON CONFLICT"))
   let pg = SpyDriver::new([])
-  ignore(Session::new(pg, dialect=Some(@query.postgres_spec)).add(upsert()))
+  ignore(Session::new(pg, dialect=@query.postgres_spec).add(upsert()))
   assert_true(pg.log[0].contains("ON CONFLICT"))
   let my = SpyDriver::new([])
-  ignore(Session::new(my, dialect=Some(@query.mysql_spec)).add(upsert()))
+  ignore(Session::new(my, dialect=@query.mysql_spec).add(upsert()))
   assert_true(my.log[0].contains("ON DUPLICATE KEY UPDATE"))
   assert_false(my.log[0].contains("ON CONFLICT"))
 }
@@ -627,8 +627,8 @@ test "an update and a delete render for the session's dialect" {
   assert_true(lite.log[0].contains("RETURNING"))
   assert_true(lite.log[1].contains("RETURNING"))
   let my = SpyDriver::new([])
-  ignore(Session::new(my, dialect=Some(@query.mysql_spec)).modify(change))
-  ignore(Session::new(my, dialect=Some(@query.mysql_spec)).remove(gone))
+  ignore(Session::new(my, dialect=@query.mysql_spec).modify(change))
+  ignore(Session::new(my, dialect=@query.mysql_spec).remove(gone))
   assert_false(my.log[0].contains("RETURNING"))
   assert_false(my.log[1].contains("RETURNING"))
 }
