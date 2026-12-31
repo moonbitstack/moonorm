@@ -592,7 +592,7 @@ implementation, so the two cannot drift apart:
 
 ```moonbit
 pub async fn async_unit(driver : &@moondb.AsyncDriver) -> Unit raise {
-  let sess = @moonorm.AsyncSession::new(driver, dialect=Some(@moonorm.postgres_spec))
+  let sess = @moonorm.AsyncSession::new(driver, dialect=@moonorm.postgres_spec)
   sess.begin()
   sess.add_all(fighter_model(), [{ id: Some(1L), name: "Ada", power: 9.5 }])
   sess.commit()
