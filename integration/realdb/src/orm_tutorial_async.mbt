@@ -12,7 +12,7 @@ async fn quickstart_async(
   conn : &@moondb.AsyncDriver,
   dialect : @query.DialectSpec,
 ) -> Array[String] raise @moondb.DbError {
-  let sess = @session.AsyncSession::new(conn, dialect=Some(dialect))
+  let sess = @session.AsyncSession::new(conn, dialect=dialect)
   let users = user_model()
   let addresses = address_model()
   let out : Array[String] = []
@@ -129,7 +129,7 @@ async fn reset_notes(
   conn : &@moondb.AsyncDriver,
   dialect : @query.DialectSpec,
 ) -> @session.AsyncSession raise @moondb.DbError {
-  let sess = @session.AsyncSession::new(conn, dialect=Some(dialect))
+  let sess = @session.AsyncSession::new(conn, dialect=dialect)
   for
     statement in [
       "DROP TABLE IF EXISTS notes", "CREATE TABLE notes (id INTEGER PRIMARY KEY, body VARCHAR(64) NOT NULL)",
