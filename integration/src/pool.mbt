@@ -20,7 +20,7 @@ test "pool over real SQLite: an idle connection is reused across acquire" {
   let pool = mem_pool(max_size=1)
   let c1 = pool.acquire()
   c1.execute("CREATE TABLE t (n INTEGER)", []) |> ignore
-  c1.execute("INSERT INTO t (n) VALUES (?)", [@moondb.Int(7)]) |> ignore
+  c1.execute("INSERT INTO t (n) VALUES (?)", [@moondb.Value::Int(7)]) |> ignore
   pool.release(c1)
   assert_eq(pool.idle_count(), 1)
 
@@ -43,7 +43,7 @@ test "pool over real SQLite: max_size caps concurrent checkouts" {
     pool.acquire() |> ignore
     false
   } catch {
-    @moondb.QueryError(_) => true
+    @moondb.DbError::QueryError(_) => true
     _ => false
   }
   assert_eq(exhausted, true)
@@ -85,7 +85,8 @@ test "pool over real SQLite: with_conn runs a statement and returns the connecti
   let pool = mem_pool()
   let n = pool.with_conn(db => {
     db.execute("CREATE TABLE k (v INTEGER)", []) |> ignore
-    db.execute("INSERT INTO k (v) VALUES (?)", [@moondb.Int(1)]) |> ignore
+    db.execute("INSERT INTO k (v) VALUES (?)", [@moondb.Value::Int(1)])
+    |> ignore
     db.query("SELECT count(*) FROM k", [])[0].int(0)
   })
   assert_eq(n, 1)

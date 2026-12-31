@@ -33,7 +33,9 @@ fn team_model() -> @moonorm.Model[Team] {
       @moonorm.column("name", TextType, nullable=false),
     ],
     r => { id: r.int(0), name: r.text(1), },
-    t => [("id", @moondb.Int(t.id)), ("name", @moondb.Text(t.name))],
+    t => {
+      [("id", @moondb.Value::Int(t.id)), ("name", @moondb.Value::Text(t.name))]
+    },
   )
 }
 
@@ -57,10 +59,10 @@ fn hero_model() -> @moonorm.Model[Hero] {
     },
     h => {
       [
-        ("id", @moondb.Int(h.id)),
-        ("name", @moondb.Text(h.name)),
-        ("team_id", @moondb.Int(h.team_id)),
-        ("version", @moondb.Int(h.version)),
+        ("id", @moondb.Value::Int(h.id)),
+        ("name", @moondb.Value::Text(h.name)),
+        ("team_id", @moondb.Value::Int(h.team_id)),
+        ("version", @moondb.Value::Int(h.version)),
       ]
     },
   )
@@ -135,7 +137,7 @@ test "e2e: migrations, Session CRUD, CTE select, optimistic lock on real SQLite"
   // fetch_as with a refined Select decodes rows into records.
   let avengers = sess.fetch_as(
     heroes,
-    heroes.select().eq("team_id", @moondb.Int(1)).order_by("id", Asc),
+    heroes.select().eq("team_id", @moondb.Value::Int(1)).order_by("id", Asc),
   )
   assert_eq(avengers.length(), 2)
   assert_eq(avengers[0].name, "ironman")
@@ -157,10 +159,10 @@ test "e2e: migrations, Session CRUD, CTE select, optimistic lock on real SQLite"
   // Bump ironman from version 1 -> 2, guarded on the current version.
   let ok = sess.modify_versioned(
     @moonorm.update("hero")
-    .set("name", @moondb.Text("iron man"))
-    .set("version", @moondb.Int(2))
-    .where_("id", "=", @moondb.Int(1))
-    .where_("version", "=", @moondb.Int(1)),
+    .set("name", @moondb.Value::Text("iron man"))
+    .set("version", @moondb.Value::Int(2))
+    .where_("id", "=", @moondb.Value::Int(1))
+    .where_("version", "=", @moondb.Value::Int(1)),
   )
   assert_eq(ok.rows_affected, 1L)
   // A second update still guarded on version 1 must find no row (it is 2 now) and
@@ -168,20 +170,23 @@ test "e2e: migrations, Session CRUD, CTE select, optimistic lock on real SQLite"
   let stale = try {
     sess.modify_versioned(
       @moonorm.update("hero")
-      .set("name", @moondb.Text("stale"))
-      .set("version", @moondb.Int(3))
-      .where_("id", "=", @moondb.Int(1))
-      .where_("version", "=", @moondb.Int(1)),
+      .set("name", @moondb.Value::Text("stale"))
+      .set("version", @moondb.Value::Int(3))
+      .where_("id", "=", @moondb.Value::Int(1))
+      .where_("version", "=", @moondb.Value::Int(1)),
     )
     |> ignore
     false
   } catch {
-    @session.LostUpdate(_) => true
+    @session.Refused::Conflict(_) => true
     _ => false
   }
   assert_eq(stale, true)
   // The winning update stuck; the stale one changed nothing.
-  let iron = sess.fetch_as(heroes, heroes.select().eq("id", @moondb.Int(1)))
+  let iron = sess.fetch_as(
+    heroes,
+    heroes.select().eq("id", @moondb.Value::Int(1)),
+  )
   assert_eq(iron[0].name, "iron man")
   assert_eq(iron[0].version, 2)
 
@@ -193,7 +198,7 @@ test "e2e: migrations, Session CRUD, CTE select, optimistic lock on real SQLite"
   let children : @moonorm.Relation[Team, Hero] = @moonorm.has_many(
     heroes,
     "team_id",
-    (t : Team) => @moondb.Int(t.id),
+    (t : Team) => @moondb.Value::Int(t.id),
   )
   let by_team = sess.load_batch(teams_all, children)
   assert_eq(by_team.length(), 2)
@@ -205,7 +210,7 @@ test "e2e: migrations, Session CRUD, CTE select, optimistic lock on real SQLite"
   let parent : @moonorm.Relation[Hero, Team] = @moonorm.belongs_to(
     teams,
     "id",
-    (h : Hero) => @moondb.Int(h.team_id),
+    (h : Hero) => @moondb.Value::Int(h.team_id),
   )
   let teams_of = sess.load_one_batch(all_heroes2, parent)
   assert_eq(teams_of.length(), 3)
@@ -223,7 +228,7 @@ test "e2e: migrations, Session CRUD, CTE select, optimistic lock on real SQLite"
     sess.query("SELECT * FROM hero", []) |> ignore
     false
   } catch {
-    @moondb.Server(detail) => detail.kind is Operational
+    @moondb.DbError::Server(detail) => detail.kind is Operational
     _ => false
   }
   assert_eq(gone, true)
